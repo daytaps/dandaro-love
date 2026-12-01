@@ -104,3 +104,19 @@ test('rejects a blank display name', async () => {
   await expect(createProfile({ displayName: '   ', birthDate: '2000-01-01' })).rejects.toThrow();
   expect(insert).not.toHaveBeenCalled();
 });
+
+test('rejects a non-existent calendar date such as 1990-02-31', async () => {
+  verifiedSession();
+  const insert = insertSpyWithoutResult();
+
+  await expect(createProfile({ displayName: 'Test', birthDate: '1990-02-31' })).rejects.toThrow();
+  expect(insert).not.toHaveBeenCalled();
+});
+
+test('rejects a non-padded date such as 2000-1-1', async () => {
+  verifiedSession();
+  const insert = insertSpyWithoutResult();
+
+  await expect(createProfile({ displayName: 'Test', birthDate: '2000-1-1' })).rejects.toThrow();
+  expect(insert).not.toHaveBeenCalled();
+});

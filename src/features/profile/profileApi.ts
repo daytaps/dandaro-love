@@ -21,8 +21,14 @@ export async function createProfile(input: CreateProfileInput): Promise<ProfileR
   const displayName = input.displayName.trim();
   if (!displayName) throw new Error('Enter a display name.');
 
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.birthDate)) {
+    throw new Error('Use the date format YYYY-MM-DD.');
+  }
+
   const birthDate = new Date(`${input.birthDate}T00:00:00Z`);
-  if (Number.isNaN(birthDate.getTime())) throw new Error('Enter a valid birth date.');
+  if (Number.isNaN(birthDate.getTime()) || birthDate.toISOString().slice(0, 10) !== input.birthDate) {
+    throw new Error('Enter a valid birth date.');
+  }
 
   if (!isEligibleForDating(birthDate, new Date())) {
     throw new Error('You must be at least 18 to create a profile.');

@@ -10,7 +10,8 @@ export function normalizeE164(raw: string, defaultCountry?: string): string | nu
   } else {
     const code = defaultCountry ? COUNTRY_CODES[defaultCountry.toUpperCase()] : undefined;
     if (!code) return null;
-    digits = cleaned.startsWith('0') ? code + cleaned.slice(1) : code + cleaned;
+    const national = cleaned.startsWith('0') ? cleaned.slice(1) : cleaned;
+    digits = national.startsWith(code) ? national : code + national;
   }
 
   if (!/^\d+$/.test(digits)) return null;

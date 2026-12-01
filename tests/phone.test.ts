@@ -15,3 +15,7 @@ test('garbage returns null', () => {
 test('too-short numbers return null', () => {
   expect(normalizeE164('+123')).toBeNull();
 });
+
+test('international digits without plus are not double-prefixed', () => {
+  expect(normalizeE164('27821234567', 'ZA')).toBe('+27821234567');
+});
