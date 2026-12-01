@@ -48,7 +48,7 @@ These inputs are implied by the spec and will break a real user if unpinned; eac
 **Interfaces:**
 - Produces: `MIN_AGE` number constant exported from `src/lib/constants.ts` (value `18`).
 
-- [ ] **Step 1: Scaffold into a temp dir, then move into the repo root**
+- [x] **Step 1: Scaffold into a temp dir, then move into the repo root**
 
 Run:
 ```pwsh
@@ -56,7 +56,7 @@ npx create-expo-app@latest .scaffold --template blank-typescript
 ```
 Then move its contents into the repo root (keep `docs/`), and delete `.scaffold`. Confirm `package.json`, `app.json`, `tsconfig.json`, `App.tsx` exist at `D:\dandaro-love`.
 
-- [ ] **Step 2: Add Expo Router and file-based routes**
+- [x] **Step 2: Add Expo Router and file-based routes**
 
 Run:
 ```pwsh
@@ -64,7 +64,7 @@ npx expo install expo-router react-native-safe-area-context react-native-screens
 ```
 Set `app.json` `plugins` to include `"expo-router"`, and set the `"main"` entry in `package.json` to `"expo-router/entry"`. Create `app/_layout.tsx` exporting a default `Stack` layout. Create `app/index.tsx` rendering the text `Dandaro Love`. Remove `App.tsx`.
 
-- [ ] **Step 3: Add Jest harness**
+- [x] **Step 3: Add Jest harness**
 
 Run:
 ```pwsh
@@ -77,7 +77,7 @@ Add to `package.json`:
 "jest": { "preset": "jest-expo", "setupFilesAfterEnv": ["@testing-library/react-native/extend-expect"] }
 ```
 
-- [ ] **Step 4: Write the failing test for the constant**
+- [x] **Step 4: Write the failing test for the constant**
 
 `tests/constants.test.ts`:
 ```ts
@@ -88,24 +88,24 @@ test('minimum age is 18', () => {
 });
 ```
 
-- [ ] **Step 5: Run the test to verify it fails**
+- [x] **Step 5: Run the test to verify it fails**
 
 Run: `npx jest tests/constants.test.ts`
 Expected: FAIL — cannot find module `../src/lib/constants`.
 
-- [ ] **Step 6: Implement the constant**
+- [x] **Step 6: Implement the constant**
 
 `src/lib/constants.ts`:
 ```ts
 export const MIN_AGE = 18;
 ```
 
-- [ ] **Step 7: Run the test to verify it passes**
+- [x] **Step 7: Run the test to verify it passes**
 
 Run: `npx jest tests/constants.test.ts`
 Expected: PASS (1 test).
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```pwsh
 git init; git add -A; git commit -m "chore: scaffold Expo Router app with Jest harness"
@@ -126,11 +126,11 @@ git init; git add -A; git commit -m "chore: scaffold Expo Router app with Jest h
 - Produces: `Database` type in `src/types/db.ts` covering `profiles` (see Task 6 schema). Hand-written minimal typing is acceptable; no codegen required.
 - Consumes: nothing.
 
-- [ ] **Step 1: Install the SDK**
+- [x] **Step 1: Install the SDK**
 
 Run: `npx expo install @supabase/supabase-js @react-native-async-storage/async-storage`
 
-- [ ] **Step 2: Write the failing test**
+- [x] **Step 2: Write the failing test**
 
 `tests/supabase.test.ts`:
 ```ts
@@ -142,21 +142,21 @@ test('supabase client is created with an auth session store', () => {
 });
 ```
 
-- [ ] **Step 3: Run it to verify it fails**
+- [x] **Step 3: Run it to verify it fails**
 
 Run: `npx jest tests/supabase.test.ts`
 Expected: FAIL — cannot find module `../src/lib/supabase`.
 
-- [ ] **Step 4: Implement the client**
+- [x] **Step 4: Implement the client**
 
 `src/lib/supabase.ts` reads `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` from `process.env`, creates the client with `auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false }`, and exports `supabase`. `.env.example` lists both keys with placeholder values.
 
-- [ ] **Step 5: Run the test to verify it passes**
+- [x] **Step 5: Run the test to verify it passes**
 
 Run: `npx jest tests/supabase.test.ts`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```pwsh
 git add src tests .env.example; git commit -m "feat: add Supabase client and typed DB module"
@@ -174,7 +174,7 @@ git add src tests .env.example; git commit -m "feat: add Supabase client and typ
 - Consumes: `MIN_AGE` from `src/lib/constants.ts`.
 - Produces: `isEligibleForDating(birthDate: Date, now: Date, minAge?: number): boolean` from `src/lib/age.ts`. Returns `true` when the person has reached `minAge` (default `MIN_AGE`) on or before `now`. Compares calendar parts, not raw milliseconds.
 
-- [ ] **Step 1: Write the failing tests (covers Review Focus #1)**
+- [x] **Step 1: Write the failing tests (covers Review Focus #1)**
 
 `tests/age.test.ts`:
 ```ts
@@ -194,21 +194,21 @@ test('29 February birth handled in a non-leap year', () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 Run: `npx jest tests/age.test.ts`
 Expected: FAIL — cannot find module `../src/lib/age`.
 
-- [ ] **Step 3: Implement `isEligibleForDating`**
+- [x] **Step 3: Implement `isEligibleForDating`**
 
 Use UTC year/month/day comparison: compute the date `birthDate` plus `minAge` years and check it is `<= now` by calendar parts. Note a one-line comment on the leap-year handling.
 
-- [ ] **Step 4: Run to verify it passes**
+- [x] **Step 4: Run to verify it passes**
 
 Run: `npx jest tests/age.test.ts`
 Expected: PASS (3 tests).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```pwsh
 git add src/lib/age.ts tests/age.test.ts; git commit -m "feat: add boundary-safe age eligibility check"
@@ -240,7 +240,7 @@ git add src/lib/age.ts tests/age.test.ts; git commit -m "feat: add boundary-safe
 - Produces: routes `/sign-up`, `/verify-phone`, `/verify-email`.
 - Note: phone OTP establishes the session; email is then attached to the same Supabase user and verified. Configure the Supabase email template to include `{{ .Token }}` so email verification uses a code.
 
-- [ ] **Step 1: Write the failing phone-normalisation tests (covers Review Focus #7)**
+- [x] **Step 1: Write the failing phone-normalisation tests (covers Review Focus #7)**
 
 `tests/phone.test.ts`:
 ```ts
@@ -257,21 +257,21 @@ test('garbage returns null', () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 Run: `npx jest tests/phone.test.ts`
 Expected: FAIL — cannot find module `../src/lib/phone`.
 
-- [ ] **Step 3: Implement `normalizeE164`**
+- [x] **Step 3: Implement `normalizeE164`**
 
 Strip spaces, dashes, and parentheses; accept a leading `+` international number or a local number with `defaultCountry` (support at least `ZA` → `+27`, dropping a single leading `0`). Return `null` when the result is not a plausible E.164 (7–15 digits after `+`).
 
-- [ ] **Step 4: Run to verify it passes**
+- [x] **Step 4: Run to verify it passes**
 
 Run: `npx jest tests/phone.test.ts`
 Expected: PASS (3 tests).
 
-- [ ] **Step 5: Write the failing auth API tests (covers Review Focus #3)**
+- [x] **Step 5: Write the failing auth API tests (covers Review Focus #3)**
 
 `tests/authApi.test.ts` mocks `../src/lib/supabase` with `auth: { signInWithOtp: jest.fn(), verifyOtp: jest.fn(), updateUser: jest.fn(), getSession: jest.fn() }`:
 ```ts
@@ -293,25 +293,25 @@ test('rejected email code throws', async () => {
 });
 ```
 
-- [ ] **Step 6: Run to verify it fails**
+- [x] **Step 6: Run to verify it fails**
 
 Run: `npx jest tests/authApi.test.ts`
 Expected: FAIL — cannot find module `../src/features/auth/authApi`.
 
-- [ ] **Step 7: Implement `authApi.ts`**
+- [x] **Step 7: Implement `authApi.ts`**
 
 Implement the four functions as described in Interfaces, each throwing on returned error. `requestEmailOtp` throws if there is no current session (you cannot attach an email to nobody).
 
-- [ ] **Step 8: Run to verify it passes**
+- [x] **Step 8: Run to verify it passes**
 
 Run: `npx jest tests/authApi.test.ts`
 Expected: PASS (4 tests).
 
-- [ ] **Step 9: Build the three screens**
+- [x] **Step 9: Build the three screens**
 
 `sign-up.tsx`: phone and email inputs; normalise phone with `normalizeE164`; "Send code" calls `requestPhoneOtp` then routes to `/verify-phone` with the phone. `verify-phone.tsx`: 6-digit input calling `verifyPhoneOtp`; on success route to `/verify-email` with the email. `verify-email.tsx`: calls `requestEmailOtp` on mount (or via a "send" button), then a 6-digit input calling `verifyEmailOtp`; on success route to onboarding. Show plain error messages. `(auth)/_layout.tsx` is a `Stack`.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```pwsh
 git add app src/lib src/features/auth tests/phone.test.ts tests/authApi.test.ts; git commit -m "feat: add dual phone+email OTP sign-up screens"
@@ -333,29 +333,29 @@ git add app src/lib src/features/auth tests/phone.test.ts tests/authApi.test.ts;
 - Produces: `SessionProvider` React component wrapping the app; `useSession(): { session: Session | null; loading: boolean }`.
 - Produces: an `(app)` group guarded so an unauthenticated visitor is redirected to `/sign-up`.
 
-- [ ] **Step 1: Write the failing test (covers Review Focus #5)**
+- [x] **Step 1: Write the failing test (covers Review Focus #5)**
 
 `tests/sessionGuard.test.tsx` renders a small component using `useSession` inside `SessionProvider` with a mocked `supabase.auth.getSession` returning `{ data: { session: null } }`, and asserts that after loading settles the guard component calls `router.replace('/sign-up')` (mock `expo-router`).
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 Run: `npx jest tests/sessionGuard.test.tsx`
 Expected: FAIL — cannot find `SessionProvider`.
 
-- [ ] **Step 3: Implement the provider and hook**
+- [x] **Step 3: Implement the provider and hook**
 
 `SessionProvider` calls `supabase.auth.getSession()` on mount, subscribes to `supabase.auth.onAuthStateChange`, exposes `{ session, loading }` via context, and unsubscribes on unmount. `useSession` reads the context and throws if used outside the provider.
 
-- [ ] **Step 4: Wire the guard**
+- [x] **Step 4: Wire the guard**
 
 Wrap `app/_layout.tsx` in `SessionProvider`. In `app/(app)/_layout.tsx`, read `useSession`; while `loading` render a spinner; when `session` is null render `<Redirect href="/sign-up" />`, else render a `Stack`. Place a placeholder `app/(app)/index.tsx`.
 
-- [ ] **Step 5: Run to verify it passes**
+- [x] **Step 5: Run to verify it passes**
 
 Run: `npx jest tests/sessionGuard.test.tsx`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```pwsh
 git add app src/features/auth tests/sessionGuard.test.tsx; git commit -m "feat: add session provider and protected route guard"
@@ -376,29 +376,29 @@ git add app src/features/auth tests/sessionGuard.test.tsx; git commit -m "feat: 
 - Produces RLS policy: users may `select`/`update` only their own row (`auth.uid() = id`); `insert` only where `auth.uid() = id`.
 - Note: the verified phone and email live on `auth.users` (`phone`, `email`), not in `profiles`. `profiles.id` equals the auth user id.
 
-- [ ] **Step 1: Initialise Supabase locally**
+- [x] **Step 1: Initialise Supabase locally**
 
 Run: `npx supabase init` then `npx supabase start` (requires Docker). Confirm the local stack is up.
 
-- [ ] **Step 2: Write the failing pgTAP RLS test (covers Review Focus #4)**
+- [x] **Step 2: Write the failing pgTAP RLS test (covers Review Focus #4)**
 
 `supabase/tests/profiles_rls_test.sql` creates two users in `auth.users`, inserts a profile for user A, sets the role to authenticated with A's uid and asserts A sees 1 row; then sets role to authenticated with B's uid and asserts B sees 0 rows for A's profile.
 
-- [ ] **Step 3: Run to verify it fails**
+- [x] **Step 3: Run to verify it fails**
 
 Run: `npx supabase test db`
 Expected: FAIL — table `profiles` does not exist.
 
-- [ ] **Step 4: Write the migration**
+- [x] **Step 4: Write the migration**
 
 `0001_profiles.sql` creates the table, enables `alter table public.profiles enable row level security;`, and adds the three policies described in Interfaces.
 
-- [ ] **Step 5: Run to verify it passes**
+- [x] **Step 5: Run to verify it passes**
 
 Run: `npx supabase db reset; npx supabase test db`
 Expected: pgTAP reports all assertions pass (RLS isolation confirmed).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```pwsh
 git add supabase src/types/db.ts; git commit -m "feat: add profiles table with RLS and isolation tests"
@@ -418,7 +418,7 @@ git add supabase src/types/db.ts; git commit -m "feat: add profiles table with R
 - Produces: `CreateProfileInput { displayName: string; birthDate: string /* ISO yyyy-mm-dd */ }` and `createProfile(input: CreateProfileInput): Promise<ProfileRow>` from `src/features/profile/profileApi.ts`. Throws when the user is underage, `displayName` is blank, or the account is not fully verified (both `user.phone_confirmed_at` and `user.email_confirmed_at` must be set). Trims `displayName`; does not alter other characters.
 - Note: relies on the authenticated session's `id` as the row `id`.
 
-- [ ] **Step 1: Write the failing tests (covers Review Focus #2 and #3)**
+- [x] **Step 1: Write the failing tests (covers Review Focus #2 and #3)**
 
 `tests/profileApi.test.ts` mocks `@/lib/supabase` with an authenticated user id and a spy on `from('profiles').insert`:
 ```ts
@@ -450,25 +450,25 @@ test('blocks profile when only email is verified (phone unverified)', async () =
 ```
 The underage and non-ASCII tests above assume a **fully verified** session; set both `phone_confirmed_at` and `email_confirmed_at` in their mocks.
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 Run: `npx jest tests/profileApi.test.ts`
 Expected: FAIL — cannot find `createProfile`.
 
-- [ ] **Step 3: Implement `createProfile`**
+- [x] **Step 3: Implement `createProfile`**
 
 Read the current session; throw if none. Throw unless both `user.phone_confirmed_at` and `user.email_confirmed_at` are set. Validate age with `isEligibleForDating` against `new Date()`; throw if underage. Reject blank `displayName`. Insert into `profiles` (`id` = session user id, `display_name` trimmed, `birth_date`) and return the inserted row.
 
-- [ ] **Step 4: Run to verify it passes**
+- [x] **Step 4: Run to verify it passes**
 
 Run: `npx jest tests/profileApi.test.ts`
 Expected: PASS (3 tests).
 
-- [ ] **Step 5: Build the onboarding screen**
+- [x] **Step 5: Build the onboarding screen**
 
 `onboarding.tsx`: display-name input and birth-date picker, "Create profile" button calling `createProfile`, then route to `(app)/index`. Show plain validation errors.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```pwsh
 git add app src/features/profile tests/profileApi.test.ts; git commit -m "feat: add onboarding profile creation with age and name validation"
@@ -484,15 +484,15 @@ git add app src/features/profile tests/profileApi.test.ts; git commit -m "feat: 
 **Interfaces:**
 - Consumes: `npm test` script (Task 1), lint if configured.
 
-- [ ] **Step 1: Write the workflow**
+- [x] **Step 1: Write the workflow**
 
 `.github/workflows/ci.yml`: on `push` and `pull_request`; Node 20; run `npm ci`, `npm run lint` (if a lint script exists), and `npm test`.
 
-- [ ] **Step 2: Verify locally**
+- [x] **Step 2: Verify locally**
 
 Run: `npm test` — Expected: all Jest suites pass.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```pwsh
 git add .github/workflows/ci.yml; git commit -m "ci: add test workflow"
