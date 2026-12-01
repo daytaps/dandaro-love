@@ -39,7 +39,7 @@ export default function VerifyEmailScreen() {
     setBusy(true);
     try {
       await verifyEmailOtp(email, code);
-      router.replace('/');
+      router.replace('/onboarding');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong.');
     } finally {

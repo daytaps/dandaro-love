@@ -1,0 +1,106 @@
+jest.mock('../src/lib/supabase', () => ({
+  supabase: {
+    auth: { getSession: jest.fn() },
+    from: jest.fn(),
+  },
+}));
+
+import { supabase } from '../src/lib/supabase';
+import { createProfile } from '../src/features/profile/profileApi';
+
+const auth = supabase.auth as unknown as { getSession: jest.Mock };
+const fromMock = supabase.from as unknown as jest.Mock;
+
+function verifiedSession(overrides: Record<string, unknown> = {}) {
+  auth.getSession.mockResolvedValue({
+    data: {
+      session: {
+        user: {
+          id: 'user-1',
+          phone_confirmed_at: '2026-01-01T00:00:00Z',
+          email_confirmed_at: '2026-01-01T00:00:00Z',
+          ...overrides,
+        },
+      },
+    },
+  });
+}
+
+function insertReturns(row: unknown) {
+  const single = jest.fn().mockResolvedValue({ data: row, error: null });
+  const select = jest.fn(() => ({ single }));
+  const insert = jest.fn(() => ({ select }));
+  fromMock.mockReturnValue({ insert });
+  return insert;
+}
+
+function insertSpyWithoutResult() {
+  const insert = jest.fn();
+  fromMock.mockReturnValue({ insert });
+  return insert;
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+});
+
+test('rejects an underage birth date before writing', async () => {
+  verifiedSession();
+  const insert = insertSpyWithoutResult();
+
+  await expect(createProfile({ displayName: 'Test', birthDate: '2020-01-01' })).rejects.toThrow();
+  expect(insert).not.toHaveBeenCalled();
+});
+
+test('preserves non-ASCII and apostrophe names unchanged', async () => {
+  verifiedSession();
+  const insert = insertReturns({
+    id: 'user-1',
+    display_name: "Nhàkarédzo O'Brien",
+    birth_date: '2000-01-01',
+  });
+
+  const row = await createProfile({
+    displayName: "Nhàkarédzo O'Brien",
+    birthDate: '2000-01-01',
+  });
+
+  expect(row.display_name).toBe("Nhàkarédzo O'Brien");
+  expect(insert).toHaveBeenCalledWith({
+    id: 'user-1',
+    display_name: "Nhàkarédzo O'Brien",
+    birth_date: '2000-01-01',
+  });
+});
+
+test('unauthenticated call throws and writes nothing', async () => {
+  auth.getSession.mockResolvedValue({ data: { session: null } });
+  const insert = insertSpyWithoutResult();
+
+  await expect(createProfile({ displayName: 'Test', birthDate: '2000-01-01' })).rejects.toThrow();
+  expect(insert).not.toHaveBeenCalled();
+});
+
+test('blocks profile when only phone is verified (email unverified)', async () => {
+  verifiedSession({ email_confirmed_at: null });
+  const insert = insertSpyWithoutResult();
+
+  await expect(createProfile({ displayName: 'Test', birthDate: '2000-01-01' })).rejects.toThrow();
+  expect(insert).not.toHaveBeenCalled();
+});
+
+test('blocks profile when only email is verified (phone unverified)', async () => {
+  verifiedSession({ phone_confirmed_at: null });
+  const insert = insertSpyWithoutResult();
+
+  await expect(createProfile({ displayName: 'Test', birthDate: '2000-01-01' })).rejects.toThrow();
+  expect(insert).not.toHaveBeenCalled();
+});
+
+test('rejects a blank display name', async () => {
+  verifiedSession();
+  const insert = insertSpyWithoutResult();
+
+  await expect(createProfile({ displayName: '   ', birthDate: '2000-01-01' })).rejects.toThrow();
+  expect(insert).not.toHaveBeenCalled();
+});
