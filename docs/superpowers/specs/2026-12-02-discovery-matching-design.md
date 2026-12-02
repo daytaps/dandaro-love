@@ -171,6 +171,7 @@ Order by distance ascending, then random. Batch size 10, fetched by RPC and repl
 - `get_discovery_candidates(p_limit int default 10)` — security definer, requires auth, applies eligibility and ordering, returns profile id, display name, age, city name, main photo storage path, bio, intention, gender.
 - `record_swipe(p_target uuid, p_type text)` — security definer, requires auth. Re-runs the full eligibility check at swipe time, not just self, type, and duplicates. If the card went stale (target hid, passed me, changed filters, lost a photo), record nothing and return `{ matched: false, match_id: null, stale: true }`. Rejects duplicates with a clear error. Enforces the daily like cap. On mutual like, inserts the match (`user_a < user_b`) and its conversation in the same transaction. Returns `{ matched boolean, match_id uuid null, stale boolean }`.
 - `get_public_profile(p_profile_id uuid)` — security definer, requires auth. Returns display name, age (not `birth_date`), city, bio, intention, gender, and photos, only when the target is discoverable or shares a match with me. Used by the full-profile view.
+- `get_my_matches()` — security definer, requires auth. Returns one row per match: `match_id`, other profile id, display name, main photo storage path, and `created_at`, newest first. Used by the matches tab.
 
 ### Rate limit
 
@@ -198,6 +199,7 @@ pgTAP:
 - Rate limit rejects the 201st like.
 - Deck excludes self, decided, passed-me, hidden, no-photo, wrong mutual gender, out-of-range age, out-of-radius city, and wrong intention.
 - Deck orders by distance then random (assert city grouping, not exact random order).
+- Matches RPC returns only my matches, with the other person and their main photo.
 - Intention and gender values accept the canonical set and reject old mismatched values.
 - Storage: authenticated can sign another eligible user's profile photo; a non-eligible signed-in user cannot; anonymous cannot. Authenticated listing does not expose every object in the bucket.
 
