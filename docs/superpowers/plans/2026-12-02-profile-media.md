@@ -1,6 +1,6 @@
 # Profile & Media Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Turn the minimal profile into a real dating profile with core fields and a private, signed-URL photo gallery, enforced by RLS.
 
@@ -41,7 +41,7 @@
 **Interfaces:**
 - Produces: `profiles.gender`, `profiles.interested_in`, `profiles.intention`, `profiles.city`, `profiles.bio` columns with CHECK constraints; `profiles_display_name_not_blank` constraint.
 
-- [ ] **Step 1: Write the failing pgTAP test**
+- [x] **Step 1: Write the failing pgTAP test**
 
 ```sql
 begin;
@@ -73,21 +73,21 @@ select * from finish();
 rollback;
 ```
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: FAIL — column `gender` does not exist.
 
-- [ ] **Step 3: Write the migration**
+- [x] **Step 3: Write the migration**
 
 Create `supabase/migrations/0003_profile_fields.sql` with the ALTER statements from the spec §7, including the `profiles_display_name_not_blank` check (`char_length(btrim(display_name)) > 0`).
 
-- [ ] **Step 4: Run to verify it passes**
+- [x] **Step 4: Run to verify it passes**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: PASS (4 assertions).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add supabase/migrations/0003_profile_fields.sql supabase/tests/profile_fields_test.sql
@@ -105,7 +105,7 @@ git commit -m "feat: add profile core fields with constraints"
 **Interfaces:**
 - Produces: `public.photos` table; `photos_one_main` unique index; `enforce_photo_limit` trigger; `public.set_main_photo(uuid)`; `public.delete_photo(uuid) returns text`.
 
-- [ ] **Step 1: Write the failing pgTAP test**
+- [x] **Step 1: Write the failing pgTAP test**
 
 ```sql
 begin;
@@ -173,21 +173,21 @@ select * from finish();
 rollback;
 ```
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: FAIL — relation `public.photos` does not exist.
 
-- [ ] **Step 3: Write the migration**
+- [x] **Step 3: Write the migration**
 
 Create `supabase/migrations/0004_photos.sql` with the table, index, policies, limit trigger, `set_main_photo`, and `delete_photo` exactly as in spec §7 (including the promotion logic in `delete_photo`).
 
-- [ ] **Step 4: Run to verify it passes**
+- [x] **Step 4: Run to verify it passes**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: PASS (7 assertions).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add supabase/migrations/0004_photos.sql supabase/tests/photos_test.sql
@@ -205,7 +205,7 @@ git commit -m "feat: add photos table, RLS and main-photo RPCs"
 **Interfaces:**
 - Produces: bucket `profile-photos` (private, 5 MB, jpeg/png/webp); owner-folder policies on `storage.objects`.
 
-- [ ] **Step 1: Write the failing pgTAP test**
+- [x] **Step 1: Write the failing pgTAP test**
 
 ```sql
 begin;
@@ -233,12 +233,12 @@ select * from finish();
 rollback;
 ```
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: FAIL — bucket row missing / zero policies.
 
-- [ ] **Step 3: Write the migration**
+- [x] **Step 3: Write the migration**
 
 Create `supabase/migrations/0005_storage.sql`:
 
@@ -251,12 +251,12 @@ on conflict (id) do nothing;
 
 Then four policies on `storage.objects` for `authenticated` (select/insert/update/delete) named `profile_photos_select_own`, `profile_photos_insert_own`, `profile_photos_update_own`, `profile_photos_delete_own`, each using `(storage.foldername(name))[1] = auth.uid()::text` (insert/update use `with check`).
 
-- [ ] **Step 4: Run to verify it passes**
+- [x] **Step 4: Run to verify it passes**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: PASS (3 assertions).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add supabase/migrations/0005_storage.sql supabase/tests/storage_test.sql
@@ -285,7 +285,7 @@ git commit -m "feat: add private profile photo storage bucket and policies"
   - `getMyProfile(): Promise<ProfileWithPhotos | null>`
   - `PhotoRow` from `src/types/db.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add to `tests/profileApi.test.ts` (reusing its existing `supabase` mock helpers):
 
@@ -328,24 +328,24 @@ test('getMyProfile returns null when the user has no profile row', async () => {
 
 Import `updateProfile` and `getMyProfile` at the top of the test file.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx jest tests/profileApi.test.ts`
 Expected: FAIL — `updateProfile`/`getMyProfile` not exported.
 
-- [ ] **Step 3: Implement types and functions**
+- [x] **Step 3: Implement types and functions**
 
 - Update `src/types/db.ts`: add the five nullable fields to `profiles` Row/Insert/Update; add `photos` Row/Insert/Update; add `Functions` entries for `set_main_photo` and `delete_photo`.
 - Create `src/features/profile/profileOptions.ts` with the three types and readonly arrays.
 - In `profileApi.ts`: require a session (throw otherwise); validate display name non-blank, each non-null enum in its set, city trimmed ≤ 100, bio trimmed ≤ 500; map empty city/bio to `null`; call `supabase.from('profiles').update({...}).eq('id', user.id)`.
 - `getMyProfile`: require a session, `maybeSingle()` the profile, return `null` if absent, else load photos ordered by `position` then `created_at`.
 
-- [ ] **Step 4: Run to verify they pass**
+- [x] **Step 4: Run to verify they pass**
 
 Run: `npx jest tests/profileApi.test.ts && npx tsc --noEmit`
 Expected: PASS, typecheck clean.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/types/db.ts src/features/profile/profileOptions.ts src/features/profile/profileApi.ts tests/profileApi.test.ts
@@ -369,7 +369,7 @@ git commit -m "feat: add profile core fields API and db types"
   - `createSignedUrlCache(now?: () => number)` returning `{ get(key): string|null; set(key, url, ttlSeconds): void; clear(): void }`
   - `signedUrlCache` shared instance
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // tests/storagePath.test.ts
@@ -405,21 +405,21 @@ test('clear empties the cache', () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx jest tests/storagePath.test.ts tests/imageResize.test.ts tests/signedUrlCache.test.ts`
 Expected: FAIL — modules not found.
 
-- [ ] **Step 3: Implement the three modules**
+- [x] **Step 3: Implement the three modules**
 
 Straightforward per the Interfaces block; the cache invalidates when `expiresAt - now < 300_000`.
 
-- [ ] **Step 4: Run to verify they pass**
+- [x] **Step 4: Run to verify they pass**
 
 Run: `npx jest tests/storagePath.test.ts tests/imageResize.test.ts tests/signedUrlCache.test.ts && npx tsc --noEmit`
 Expected: PASS, typecheck clean.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/lib/storagePath.ts src/lib/imageResize.ts src/lib/signedUrlCache.ts tests/storagePath.test.ts tests/imageResize.test.ts tests/signedUrlCache.test.ts
@@ -438,12 +438,12 @@ git commit -m "feat: add photo path, resize and signed-url cache utilities"
 **Interfaces:**
 - Produces: `uploadPhoto(uri: string): Promise<PhotoRow>`; internal `PROFILE_PHOTOS_BUCKET = 'profile-photos'`; `MAX_PHOTOS = 6`.
 
-- [ ] **Step 1: Install Expo-compatible dependencies**
+- [x] **Step 1: Install Expo-compatible dependencies**
 
 Run: `npx expo install expo-image-picker expo-image-manipulator expo-crypto`
 Expected: versions chosen by Expo for SDK 58; install succeeds with `.npmrc` `legacy-peer-deps=true`.
 
-- [ ] **Step 2: Write the failing tests**
+- [x] **Step 2: Write the failing tests**
 
 ```ts
 jest.mock('expo-crypto', () => ({ randomUUID: jest.fn(() => 'photo-1') }));
@@ -460,21 +460,21 @@ Add tests (mock `supabase` as in `tests/profileApi.test.ts`):
 - `uploadPhoto` uploads to `u1/photo-1.jpg`, inserts `{ id: 'photo-1', profile_id: 'u1', storage_path: 'u1/photo-1.jpg', position: 0, is_main: true }` when no photos exist.
 - When the insert fails, `uploadPhoto` calls `storage.remove(['u1/photo-1.jpg'])` and throws.
 
-- [ ] **Step 3: Run to verify they fail**
+- [x] **Step 3: Run to verify they fail**
 
 Run: `npx jest tests/photoApi.test.ts`
 Expected: FAIL — `uploadPhoto` not exported.
 
-- [ ] **Step 4: Implement `uploadPhoto`**
+- [x] **Step 4: Implement `uploadPhoto`**
 
 Use `supabase.auth.getSession()` for the user; count photos with a `head` select; generate `photoId` via `randomUUID()`; `Image.getSize` + `computeImageResize` + `manipulateAsync(uri, [{ resize }], { compress: 0.8, format: SaveFormat.JPEG })`; `fetch(smallUri).arrayBuffer()`; `storage.from('profile-photos').upload(buildPhotoPath(userId, photoId), bytes, { contentType: 'image/jpeg' })`; insert the row with the explicit id; on insert error remove the object then throw.
 
-- [ ] **Step 5: Run to verify they pass**
+- [x] **Step 5: Run to verify they pass**
 
 Run: `npx jest tests/photoApi.test.ts && npx tsc --noEmit`
 Expected: PASS, typecheck clean.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add package.json package-lock.json src/features/profile/photoApi.ts tests/photoApi.test.ts
@@ -493,31 +493,31 @@ git commit -m "feat: add photo upload pipeline"
 **Interfaces:**
 - Produces: `deletePhoto(photoId: string): Promise<void>`; `setMainPhoto(photoId: string): Promise<void>`; `getSignedPhotoUrl(path: string): Promise<string>`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 - `deletePhoto` calls `rpc('delete_photo', { p_photo_id })`; removes the returned path from storage; does not throw when the storage remove fails.
 - `setMainPhoto` calls `rpc('set_main_photo', { p_photo_id })`.
 - `getSignedPhotoUrl` calls `createSignedUrl(path, 3600)` once, returns the URL, and returns the cached value on a second call (mock `signedUrlCache`).
 - In `tests/sessionGuard.test.tsx`, mock `signedUrlCache` and assert `clear` is called when `onAuthStateChange` fires.
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `npx jest tests/photoApi.test.ts tests/sessionGuard.test.tsx`
 Expected: FAIL — functions not exported / clear not called.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 - `deletePhoto`: `const { data: path, error } = await supabase.rpc('delete_photo', { p_photo_id: photoId })`; throw on error; then `supabase.storage.from(PROFILE_PHOTOS_BUCKET).remove([path])` inside a try/catch that does not throw.
 - `setMainPhoto`: `supabase.rpc('set_main_photo', { p_photo_id: photoId })`; throw on error.
 - `getSignedPhotoUrl`: key `${userId}:${path}` from the current session; return `signedUrlCache.get(key)` if present; else `createSignedUrl(path, 3600)`, `signedUrlCache.set(key, url, 3600)`, return.
 - In `SessionProvider`, call `signedUrlCache.clear()` inside `onAuthStateChange` before `setSession(next)`.
 
-- [ ] **Step 4: Run to verify they pass**
+- [x] **Step 4: Run to verify they pass**
 
 Run: `npx jest tests/photoApi.test.ts tests/sessionGuard.test.tsx && npx tsc --noEmit`
 Expected: PASS, typecheck clean.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/features/profile/photoApi.ts src/features/auth/SessionProvider.tsx tests/photoApi.test.ts tests/sessionGuard.test.tsx
@@ -537,7 +537,7 @@ git commit -m "feat: add photo delete, main selection and signed URLs"
 - Consumes: `getMyProfile`, `getSignedPhotoUrl`.
 - Produces: route `/profile`; Discover placeholder links to it.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```tsx
 jest.mock('expo-router', () => {
@@ -550,22 +550,22 @@ jest.mock('../src/features/profile/profileApi', () => ({ getMyProfile: jest.fn()
 
 Test: when `getMyProfile` resolves `null`, the screen renders `redirect:/onboarding`. Test: when it resolves a profile, the display name is shown.
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 Run: `npx jest tests/profileScreen.test.tsx`
 Expected: FAIL — module `app/(app)/profile` not found.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 - `profile.tsx`: load `getMyProfile()` on mount; if `null` render `<Redirect href="/onboarding" />`; otherwise show main photo (via `getSignedPhotoUrl`), display name, city, bio, and an Edit button (`router.push('/profile/edit')`). Show a spinner while loading and a plain error on failure.
 - `index.tsx`: add a Pressable "View profile" that calls `router.push('/profile')`.
 
-- [ ] **Step 4: Run to verify it passes**
+- [x] **Step 4: Run to verify it passes**
 
 Run: `npx jest tests/profileScreen.test.tsx && npx tsc --noEmit`
 Expected: PASS, typecheck clean.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add "app/(app)/profile.tsx" "app/(app)/index.tsx" tests/profileScreen.test.tsx
@@ -584,27 +584,27 @@ git commit -m "feat: add profile view screen and missing-profile redirect"
 **Interfaces:**
 - Consumes: `updateProfile`, `getMyProfile`, `uploadPhoto`, `deletePhoto`, `setMainPhoto`, `getSignedPhotoUrl`, `ProfileUpdateInput`, `GENDERS`, `INTERESTED_IN`, `INTENTIONS`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Mock `expo-router`, `profileApi`, `photoApi`, `expo-image-picker` (`launchImageLibraryAsync` resolves one asset). Test: pressing Save calls `updateProfile` with trimmed values; pressing "Add photo" calls `launchImageLibraryAsync` then `uploadPhoto(asset.uri)`.
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 Run: `npx jest tests/profileEdit.test.tsx`
 Expected: FAIL — module not found.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 - `edit.tsx`: load the profile, render text inputs (display name, city, bio), three option rows (gender, interested in, intention) from the option arrays, a photo grid (up to 6) with add/remove/set-main, the privacy line from the spec, Save and error states. Request media-library permission before `launchImageLibraryAsync`.
 - Guard: if no profile row, `<Redirect href="/onboarding" />`.
 - `onboarding.tsx`: change `router.replace('/')` to `router.replace('/profile/edit')`.
 
-- [ ] **Step 4: Run to verify it passes**
+- [x] **Step 4: Run to verify it passes**
 
 Run: `npx jest tests/profileEdit.test.tsx && npx tsc --noEmit`
 Expected: PASS, typecheck clean.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add "app/(app)/profile/edit.tsx" "app/(app)/onboarding.tsx" tests/profileEdit.test.tsx
@@ -615,21 +615,21 @@ git commit -m "feat: add profile edit screen with photo management"
 
 ### Task 10: Full verification
 
-- [ ] **Step 1: Run all unit tests and typecheck**
+- [x] **Step 1: Run all unit tests and typecheck**
 
 Run: `npm test && npx tsc --noEmit`
 Expected: all Jest suites pass; typecheck clean.
 
-- [ ] **Step 2: Run database tests**
+- [x] **Step 2: Run database tests**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: all pgTAP files pass, including the new 14 assertions.
 
-- [ ] **Step 3: Manual storage spot-check**
+- [x] **Step 3: Manual storage spot-check**
 
 Run: `npx --yes supabase@latest start`, then in the app upload one photo and open its signed URL; confirm an anonymous `curl` of the object path (without a signed URL) is refused. Stop the stack with `npx --yes supabase@latest stop`.
 
-- [ ] **Step 4: Commit any fixes, then verify clean tree**
+- [x] **Step 4: Commit any fixes, then verify clean tree**
 
 Run: `git status --short`
 Expected: empty.
