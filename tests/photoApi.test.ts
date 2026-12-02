@@ -2,7 +2,16 @@ jest.mock('../src/lib/supabase', () => ({
   supabase: {
     auth: { getSession: jest.fn() },
     from: jest.fn(),
+    rpc: jest.fn(),
     storage: { from: jest.fn() },
+  },
+}));
+
+jest.mock('../src/lib/signedUrlCache', () => ({
+  signedUrlCache: {
+    get: jest.fn(),
+    set: jest.fn(),
+    clear: jest.fn(),
   },
 }));
 
@@ -17,12 +26,21 @@ jest.mock('expo-crypto', () => ({
 
 import * as ImageManipulator from 'expo-image-manipulator';
 import { supabase } from '../src/lib/supabase';
-import { uploadPhoto } from '../src/features/profile/photoApi';
+import { signedUrlCache } from '../src/lib/signedUrlCache';
+import {
+  deletePhoto,
+  getSignedPhotoUrl,
+  setMainPhoto,
+  uploadPhoto,
+} from '../src/features/profile/photoApi';
 
 const auth = supabase.auth as unknown as { getSession: jest.Mock };
 const fromMock = supabase.from as unknown as jest.Mock;
+const rpc = supabase.rpc as unknown as jest.Mock;
 const storageFrom = supabase.storage.from as unknown as jest.Mock;
 const manipulateAsync = ImageManipulator.manipulateAsync as unknown as jest.Mock;
+const cacheGet = signedUrlCache.get as unknown as jest.Mock;
+const cacheSet = signedUrlCache.set as unknown as jest.Mock;
 
 function verifiedSession() {
   auth.getSession.mockResolvedValue({
@@ -96,4 +114,50 @@ test('unauthenticated call throws before resizing', async () => {
 
   await expect(uploadPhoto('file://big.jpg')).rejects.toThrow();
   expect(manipulateAsync).not.toHaveBeenCalled();
+});
+
+test('deletePhoto removes the row and the stored object', async () => {
+  rpc.mockResolvedValue({ data: 'user-1/photo-1.jpg', error: null });
+  const remove = jest.fn().mockResolvedValue({ error: null });
+  storageFrom.mockReturnValue({ remove });
+
+  await deletePhoto('photo-1');
+
+  expect(rpc).toHaveBeenCalledWith('delete_photo', { p_photo_id: 'photo-1' });
+  expect(storageFrom).toHaveBeenCalledWith('profile-photos');
+  expect(remove).toHaveBeenCalledWith(['user-1/photo-1.jpg']);
+});
+
+test('deletePhoto does not throw when storage removal fails', async () => {
+  rpc.mockResolvedValue({ data: 'user-1/photo-1.jpg', error: null });
+  const remove = jest.fn().mockRejectedValue(new Error('storage down'));
+  storageFrom.mockReturnValue({ remove });
+
+  await expect(deletePhoto('photo-1')).resolves.toBeUndefined();
+});
+
+test('setMainPhoto calls the RPC', async () => {
+  rpc.mockResolvedValue({ data: null, error: null });
+
+  await setMainPhoto('photo-1');
+
+  expect(rpc).toHaveBeenCalledWith('set_main_photo', { p_photo_id: 'photo-1' });
+});
+
+test('getSignedPhotoUrl caches the signed URL', async () => {
+  verifiedSession();
+  cacheGet.mockReturnValueOnce(null).mockReturnValueOnce('https://signed');
+
+  const createSignedUrl = jest
+    .fn()
+    .mockResolvedValue({ data: { signedUrl: 'https://signed' }, error: null });
+  storageFrom.mockReturnValue({ createSignedUrl });
+
+  await getSignedPhotoUrl('user-1/photo-1.jpg');
+  const second = await getSignedPhotoUrl('user-1/photo-1.jpg');
+
+  expect(createSignedUrl).toHaveBeenCalledTimes(1);
+  expect(createSignedUrl).toHaveBeenCalledWith('user-1/photo-1.jpg', 3600);
+  expect(cacheSet).toHaveBeenCalledWith('user-1:user-1/photo-1.jpg', 'https://signed', 3600);
+  expect(second).toBe('https://signed');
 });

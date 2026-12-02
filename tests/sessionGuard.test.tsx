@@ -18,10 +18,15 @@ jest.mock('../src/lib/supabase', () => ({
   },
 }));
 
+jest.mock('../src/lib/signedUrlCache', () => ({
+  signedUrlCache: { get: jest.fn(), set: jest.fn(), clear: jest.fn() },
+}));
+
 import { act } from 'react';
 import { render, screen } from '@testing-library/react-native';
 import { SessionProvider } from '../src/features/auth/SessionProvider';
 import { supabase } from '../src/lib/supabase';
+import { signedUrlCache } from '../src/lib/signedUrlCache';
 import AppLayout from '../app/(app)/_layout';
 
 test('unauthenticated users are redirected to sign-up', async () => {
@@ -34,6 +39,25 @@ test('unauthenticated users are redirected to sign-up', async () => {
   });
 
   expect(screen.getByText('redirect:/sign-up')).toBeTruthy();
+});
+
+test('clears the signed URL cache when the auth state changes', async () => {
+  await act(async () => {
+    render(
+      <SessionProvider>
+        <AppLayout />
+      </SessionProvider>
+    );
+  });
+
+  const calls = (supabase.auth.onAuthStateChange as jest.Mock).mock.calls;
+  const callback = calls[calls.length - 1][0];
+
+  await act(async () => {
+    callback('SIGNED_IN', { user: { id: 'user-1' } });
+  });
+
+  expect(signedUrlCache.clear).toHaveBeenCalled();
 });
 
 test('a failed session lookup resolves to unauthenticated instead of an endless spinner', async () => {

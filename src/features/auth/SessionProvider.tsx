@@ -1,6 +1,7 @@
 import { createContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabase';
+import { signedUrlCache } from '../../lib/signedUrlCache';
 
 export type SessionContextValue = {
   session: Session | null;
@@ -31,6 +32,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, next) => {
       if (!mounted) return;
+      signedUrlCache.clear();
       setSession(next);
     });
 
