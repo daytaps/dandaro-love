@@ -21,7 +21,7 @@ export default function OnboardingScreen() {
     setBusy(true);
     try {
       await createProfile({ displayName, birthDate });
-      router.replace('/');
+      router.replace('/profile/edit');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong.');
     } finally {
