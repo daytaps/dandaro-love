@@ -6,7 +6,7 @@ jest.mock('../src/lib/supabase', () => ({
 }));
 
 import { supabase } from '../src/lib/supabase';
-import { createProfile } from '../src/features/profile/profileApi';
+import { createProfile, getMyProfile, updateProfile } from '../src/features/profile/profileApi';
 
 const auth = supabase.auth as unknown as { getSession: jest.Mock };
 const fromMock = supabase.from as unknown as jest.Mock;
@@ -119,4 +119,74 @@ test('rejects a non-padded date such as 2000-1-1', async () => {
 
   await expect(createProfile({ displayName: 'Test', birthDate: '2000-1-1' })).rejects.toThrow();
   expect(insert).not.toHaveBeenCalled();
+});
+
+test('updateProfile rejects an unknown gender', async () => {
+  verifiedSession();
+  await expect(
+    updateProfile({
+      displayName: 'A',
+      gender: 'robot' as never,
+      interestedIn: null,
+      intention: null,
+      city: null,
+      bio: null,
+    })
+  ).rejects.toThrow();
+});
+
+test('updateProfile rejects a bio over 500 characters', async () => {
+  verifiedSession();
+  await expect(
+    updateProfile({
+      displayName: 'A',
+      gender: null,
+      interestedIn: null,
+      intention: null,
+      city: null,
+      bio: 'x'.repeat(501),
+    })
+  ).rejects.toThrow();
+});
+
+test('updateProfile trims, maps and writes valid fields', async () => {
+  verifiedSession();
+  const payload = {
+    display_name: 'A',
+    gender: 'woman',
+    interested_in: 'men',
+    intention: 'long_term',
+    city: 'Harare',
+    bio: 'Hello',
+  };
+  const single = jest.fn().mockResolvedValue({ data: { id: 'user-1', ...payload }, error: null });
+  const select = jest.fn(() => ({ single }));
+  const eq = jest.fn(() => ({ select }));
+  const update = jest.fn(() => ({ eq }));
+  fromMock.mockReturnValue({ update });
+
+  await updateProfile({
+    displayName: '  A  ',
+    gender: 'woman',
+    interestedIn: 'men',
+    intention: 'long_term',
+    city: ' Harare ',
+    bio: ' Hello ',
+  });
+
+  expect(update).toHaveBeenCalledWith(payload);
+  expect(eq).toHaveBeenCalledWith('id', 'user-1');
+});
+
+test('getMyProfile returns null when the user has no profile row', async () => {
+  verifiedSession();
+  fromMock.mockReturnValue({
+    select: jest.fn(() => ({
+      eq: jest.fn(() => ({
+        maybeSingle: jest.fn().mockResolvedValue({ data: null, error: null }),
+      })),
+    })),
+  });
+
+  await expect(getMyProfile()).resolves.toBeNull();
 });
