@@ -16,8 +16,9 @@ select throws_ok($$ insert into public.profiles (id, display_name, birth_date)
   values ('00000000-0000-0000-0000-0000000000a1', '   ', '2000-01-01') $$,
   '23514', null, 'blank display name rejected');
 
-insert into public.profiles (id, display_name, birth_date, gender, interested_in, intention, city, bio)
-values ('00000000-0000-0000-0000-0000000000a1', 'A', '2000-01-01', 'woman', 'men', 'long_term', 'Harare', 'Hello');
+insert into public.profiles (id, display_name, birth_date, gender, interested_in, intention, city_id, bio)
+values ('00000000-0000-0000-0000-0000000000a1', 'A', '2000-01-01', 'woman', 'men', 'long_term',
+        (select id from public.cities where name = 'Harare'), 'Hello');
 
 select results_eq(
   $$ select gender from public.profiles where id = '00000000-0000-0000-0000-0000000000a1' $$,
