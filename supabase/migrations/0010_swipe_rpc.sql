@@ -28,6 +28,14 @@ begin
     raise exception 'Cannot swipe on yourself.' using errcode = 'P0001';
   end if;
 
+  -- Serialize per pair first, then per viewer, to keep lock order deadlock-free.
+  perform pg_advisory_xact_lock(
+    hashtextextended(
+      least(v_uid, p_target)::text || greatest(v_uid, p_target)::text,
+      0
+    )
+  );
+
   if exists (
     select 1
       from public.likes
@@ -42,6 +50,9 @@ begin
   end if;
 
   if p_type = 'like' then
+    -- Serialize the cap check and insert for this viewer.
+    perform pg_advisory_xact_lock(hashtextextended(v_uid::text, 1));
+
     select count(*)::int
       into v_today_likes
       from public.likes
