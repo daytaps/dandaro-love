@@ -15,9 +15,9 @@ select ok(
   exists(
     select 1 from pg_policies
      where schemaname = 'storage' and tablename = 'objects'
-       and policyname = 'profile_photos_select_own'
-       and qual like '%auth.uid()%'
-  ), 'select policy is scoped to the owner');
+       and policyname = 'profile_photos_select_visible'
+       and qual like '%can_view_profile_photo%'
+  ), 'select policy is scoped to photo visibility');
 
 select * from finish();
 rollback;
