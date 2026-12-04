@@ -1,7 +1,7 @@
 export const GENDERS = [
   { value: 'woman', label: 'Woman' },
   { value: 'man', label: 'Man' },
-  { value: 'non_binary', label: 'Non-binary' },
+  { value: 'nonbinary', label: 'Non-binary' },
 ] as const;
 
 export const INTERESTED_IN = [
