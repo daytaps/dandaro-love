@@ -1,5 +1,5 @@
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { Redirect, Stack } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { useSession } from '../../src/features/auth/useSession';
 
 export default function AppLayout() {
@@ -17,7 +17,18 @@ export default function AppLayout() {
     return <Redirect href="/sign-up" />;
   }
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <Tabs screenOptions={{ headerShown: false }}>
+      <Tabs.Screen name="index" options={{ title: 'Discover' }} />
+      <Tabs.Screen name="matches" options={{ title: 'Matches' }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+      <Tabs.Screen name="filters" options={{ href: null }} />
+      <Tabs.Screen name="profile/edit" options={{ href: null }} />
+      <Tabs.Screen name="onboarding" options={{ href: null }} />
+      <Tabs.Screen name="user/[id]" options={{ href: null }} />
+      <Tabs.Screen name="match/[id]" options={{ href: null }} />
+    </Tabs>
+  );
 }
 
 const styles = StyleSheet.create({

@@ -3,6 +3,7 @@ jest.mock('expo-router', () => {
   const { Text } = require('react-native');
   return {
     Stack: () => null,
+    Tabs: () => null,
     Redirect: ({ href }: { href: string }) => React.createElement(Text, null, `redirect:${href}`),
   };
 });
