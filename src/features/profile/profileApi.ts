@@ -94,7 +94,10 @@ export async function updateProfile(input: UpdateProfileInput): Promise<ProfileR
     throw new Error('Choose a valid intention.');
   }
 
-  if (input.cityId !== null && input.cityId.trim() === '') {
+  if (
+    input.cityId !== null &&
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.cityId)
+  ) {
     throw new Error('Choose a valid city.');
   }
 

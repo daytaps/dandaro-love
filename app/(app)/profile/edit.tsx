@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
     maxHeight: '80%',
   },
   modalTitle: { fontSize: 20, fontWeight: '800', color: '#0B4F4A', marginBottom: 16 },
-  cityList: { marginBottom: 16 },
+  cityList: { flexShrink: 1, marginBottom: 16 },
   cityOption: { paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#eef2f1' },
   cityOptionText: { fontSize: 16, color: '#0B4F4A' },
   optionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

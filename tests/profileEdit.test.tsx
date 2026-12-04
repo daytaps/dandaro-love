@@ -49,7 +49,7 @@ const profile = {
   gender: null,
   interested_in: null,
   intention: null,
-  city_id: 'city-1',
+  city_id: '11111111-1111-4111-8111-111111111111',
   city_name: 'Harare',
   bio: null,
   created_at: '2026-01-01T00:00:00Z',
@@ -58,7 +58,13 @@ const profile = {
 };
 
 const cities = [
-  { id: 'city-1', name: 'Harare', countryCode: 'ZW', latitude: -17.8252, longitude: 31.0335 },
+  {
+    id: '11111111-1111-4111-8111-111111111111',
+    name: 'Harare',
+    countryCode: 'ZW',
+    latitude: -17.8252,
+    longitude: 31.0335,
+  },
   { id: 'city-2', name: 'Lusaka', countryCode: 'ZM', latitude: -15.3875, longitude: 28.3228 },
 ];
 
@@ -95,7 +101,7 @@ test('saving sends trimmed profile values', async () => {
       gender: null,
       interestedIn: null,
       intention: null,
-      cityId: 'city-1',
+      cityId: '11111111-1111-4111-8111-111111111111',
       bio: 'Hello',
     })
   );
@@ -113,7 +119,7 @@ test('choosing a city saves its id', async () => {
 
   await waitFor(() =>
     expect(updateProfileMock).toHaveBeenCalledWith(
-      expect.objectContaining({ cityId: 'city-1' })
+      expect.objectContaining({ cityId: '11111111-1111-4111-8111-111111111111' })
     )
   );
 });

@@ -149,6 +149,24 @@ test('updateProfile rejects a bio over 500 characters', async () => {
   ).rejects.toThrow();
 });
 
+test('updateProfile rejects a non-UUID city id', async () => {
+  verifiedSession();
+  const update = jest.fn();
+  fromMock.mockReturnValue({ update });
+
+  await expect(
+    updateProfile({
+      displayName: 'A',
+      gender: null,
+      interestedIn: null,
+      intention: null,
+      cityId: 'city-1',
+      bio: null,
+    })
+  ).rejects.toThrow('Choose a valid city.');
+  expect(update).not.toHaveBeenCalled();
+});
+
 test('updateProfile trims, maps and writes valid fields', async () => {
   verifiedSession();
   const payload = {
@@ -156,7 +174,7 @@ test('updateProfile trims, maps and writes valid fields', async () => {
     gender: 'woman',
     interested_in: 'men',
     intention: 'long_term',
-    city_id: 'city-1',
+    city_id: '11111111-1111-4111-8111-111111111111',
     bio: 'Hello',
   };
   const single = jest.fn().mockResolvedValue({ data: { id: 'user-1', ...payload }, error: null });
@@ -170,7 +188,7 @@ test('updateProfile trims, maps and writes valid fields', async () => {
     gender: 'woman',
     interestedIn: 'men',
     intention: 'long_term',
-    cityId: 'city-1',
+    cityId: '11111111-1111-4111-8111-111111111111',
     bio: ' Hello ',
   });
 
@@ -188,7 +206,7 @@ test('getMyProfile returns the city name when city_id is set', async () => {
     gender: null,
     interested_in: null,
     intention: null,
-    city_id: 'city-1',
+    city_id: '11111111-1111-4111-8111-111111111111',
     bio: null,
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
@@ -233,7 +251,7 @@ test('getMyProfile returns the city name when city_id is set', async () => {
   const result = await getMyProfile();
 
   expect(result?.city_name).toBe('Harare');
-  expect(result?.city_id).toBe('city-1');
+  expect(result?.city_id).toBe('11111111-1111-4111-8111-111111111111');
   expect(fromMock).toHaveBeenCalledWith('cities');
 });
 
