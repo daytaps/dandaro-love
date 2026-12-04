@@ -129,7 +129,7 @@ test('updateProfile rejects an unknown gender', async () => {
       gender: 'robot' as never,
       interestedIn: null,
       intention: null,
-      city: null,
+      cityId: null,
       bio: null,
     })
   ).rejects.toThrow();
@@ -143,7 +143,7 @@ test('updateProfile rejects a bio over 500 characters', async () => {
       gender: null,
       interestedIn: null,
       intention: null,
-      city: null,
+      cityId: null,
       bio: 'x'.repeat(501),
     })
   ).rejects.toThrow();
@@ -156,7 +156,7 @@ test('updateProfile trims, maps and writes valid fields', async () => {
     gender: 'woman',
     interested_in: 'men',
     intention: 'long_term',
-    city: 'Harare',
+    city_id: 'city-1',
     bio: 'Hello',
   };
   const single = jest.fn().mockResolvedValue({ data: { id: 'user-1', ...payload }, error: null });
@@ -170,12 +170,71 @@ test('updateProfile trims, maps and writes valid fields', async () => {
     gender: 'woman',
     interestedIn: 'men',
     intention: 'long_term',
-    city: ' Harare ',
+    cityId: 'city-1',
     bio: ' Hello ',
   });
 
   expect(update).toHaveBeenCalledWith(payload);
   expect(eq).toHaveBeenCalledWith('id', 'user-1');
+});
+
+test('getMyProfile returns the city name when city_id is set', async () => {
+  verifiedSession();
+
+  const profileRow = {
+    id: 'user-1',
+    display_name: 'A',
+    birth_date: '2000-01-01',
+    gender: null,
+    interested_in: null,
+    intention: null,
+    city_id: 'city-1',
+    bio: null,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  };
+
+  fromMock.mockImplementation((table: string) => {
+    if (table === 'profiles') {
+      return {
+        select: jest.fn(() => ({
+          eq: jest.fn(() => ({
+            maybeSingle: jest.fn().mockResolvedValue({ data: profileRow, error: null }),
+          })),
+        })),
+      };
+    }
+
+    if (table === 'cities') {
+      return {
+        select: jest.fn(() => ({
+          eq: jest.fn(() => ({
+            maybeSingle: jest.fn().mockResolvedValue({ data: { name: 'Harare' }, error: null }),
+          })),
+        })),
+      };
+    }
+
+    if (table === 'photos') {
+      return {
+        select: jest.fn(() => ({
+          eq: jest.fn(() => ({
+            order: jest.fn(() => ({
+              order: jest.fn().mockResolvedValue({ data: [], error: null }),
+            })),
+          })),
+        })),
+      };
+    }
+
+    throw new Error(`Unexpected table ${table}`);
+  });
+
+  const result = await getMyProfile();
+
+  expect(result?.city_name).toBe('Harare');
+  expect(result?.city_id).toBe('city-1');
+  expect(fromMock).toHaveBeenCalledWith('cities');
 });
 
 test('getMyProfile returns null when the user has no profile row', async () => {

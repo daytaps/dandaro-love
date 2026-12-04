@@ -24,15 +24,21 @@ jest.mock('expo-image-picker', () => ({
   launchImageLibraryAsync: jest.fn(),
 }));
 
+jest.mock('../src/features/discovery/citiesApi', () => ({
+  listCities: jest.fn(),
+}));
+
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { getMyProfile, updateProfile } from '../src/features/profile/profileApi';
+import { listCities } from '../src/features/discovery/citiesApi';
 import { uploadPhoto } from '../src/features/profile/photoApi';
 import ProfileEditScreen from '../app/(app)/profile/edit';
 
 const getMyProfileMock = getMyProfile as jest.Mock;
 const updateProfileMock = updateProfile as jest.Mock;
 const uploadPhotoMock = uploadPhoto as jest.Mock;
+const listCitiesMock = listCities as jest.Mock;
 const requestPermission = ImagePicker.requestMediaLibraryPermissionsAsync as jest.Mock;
 const launchLibrary = ImagePicker.launchImageLibraryAsync as jest.Mock;
 
@@ -43,17 +49,24 @@ const profile = {
   gender: null,
   interested_in: null,
   intention: null,
-  city: null,
+  city_id: 'city-1',
+  city_name: 'Harare',
   bio: null,
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-01T00:00:00Z',
   photos: [],
 };
 
+const cities = [
+  { id: 'city-1', name: 'Harare', countryCode: 'ZW', latitude: -17.8252, longitude: 31.0335 },
+  { id: 'city-2', name: 'Lusaka', countryCode: 'ZM', latitude: -15.3875, longitude: 28.3228 },
+];
+
 beforeEach(() => {
   jest.clearAllMocks();
   getMyProfileMock.mockResolvedValue(profile);
   updateProfileMock.mockResolvedValue(profile);
+  listCitiesMock.mockResolvedValue(cities);
   uploadPhotoMock.mockResolvedValue({});
   requestPermission.mockResolvedValue({ granted: true });
   launchLibrary.mockResolvedValue({
@@ -72,7 +85,6 @@ test('saving sends trimmed profile values', async () => {
   const view = await renderScreen();
 
   await fireEvent.changeText(view.getByPlaceholderText('Display name'), '  Ada  ');
-  await fireEvent.changeText(view.getByPlaceholderText('City'), '  Harare  ');
   await fireEvent.changeText(view.getByPlaceholderText('Bio'), '  Hello  ');
 
   await fireEvent.press(view.getByText('Save'));
@@ -83,9 +95,26 @@ test('saving sends trimmed profile values', async () => {
       gender: null,
       interestedIn: null,
       intention: null,
-      city: 'Harare',
+      cityId: 'city-1',
       bio: 'Hello',
     })
+  );
+});
+
+test('choosing a city saves its id', async () => {
+  getMyProfileMock.mockResolvedValue({ ...profile, city_id: null, city_name: null });
+  const view = await renderScreen();
+
+  await fireEvent.press(view.getByText('Choose a city'));
+  await waitFor(() => expect(listCitiesMock).toHaveBeenCalled());
+
+  await fireEvent.press(await view.findByText('Harare'));
+  await fireEvent.press(view.getByText('Save'));
+
+  await waitFor(() =>
+    expect(updateProfileMock).toHaveBeenCalledWith(
+      expect.objectContaining({ cityId: 'city-1' })
+    )
   );
 });
 

@@ -17,7 +17,7 @@ export type Database = {
           gender: string | null;
           interested_in: string | null;
           intention: string | null;
-          city: string | null;
+          city_id: string | null;
           bio: string | null;
           created_at: string;
           updated_at: string;
@@ -29,7 +29,7 @@ export type Database = {
           gender?: string | null;
           interested_in?: string | null;
           intention?: string | null;
-          city?: string | null;
+          city_id?: string | null;
           bio?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -40,7 +40,7 @@ export type Database = {
           gender?: string | null;
           interested_in?: string | null;
           intention?: string | null;
-          city?: string | null;
+          city_id?: string | null;
           bio?: string | null;
           updated_at?: string;
         };

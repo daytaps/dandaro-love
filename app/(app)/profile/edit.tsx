@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -31,6 +32,7 @@ import {
   type InterestedIn,
   type Intention,
 } from '../../../src/features/profile/profileOptions';
+import { listCities, type City } from '../../../src/features/discovery/citiesApi';
 import type { PhotoRow } from '../../../src/types/db';
 
 const MAX_PHOTOS = 6;
@@ -72,7 +74,11 @@ function OptionRow<T extends string>({
 export default function ProfileEditScreen() {
   const [profile, setProfile] = useState<ProfileWithPhotos | null | undefined>(undefined);
   const [displayName, setDisplayName] = useState('');
-  const [city, setCity] = useState('');
+  const [cityId, setCityId] = useState<string | null>(null);
+  const [cityName, setCityName] = useState<string | null>(null);
+  const [cities, setCities] = useState<City[]>([]);
+  const [cityModalVisible, setCityModalVisible] = useState(false);
+  const [citySearch, setCitySearch] = useState('');
   const [bio, setBio] = useState('');
   const [gender, setGender] = useState<Gender | null>(null);
   const [interestedIn, setInterestedIn] = useState<InterestedIn | null>(null);
@@ -94,7 +100,8 @@ export default function ProfileEditScreen() {
 
         if (data) {
           setDisplayName(data.display_name);
-          setCity(data.city ?? '');
+          setCityId(data.city_id);
+          setCityName(data.city_name);
           setBio(data.bio ?? '');
           setGender(data.gender as Gender | null);
           setInterestedIn(data.interested_in as InterestedIn | null);
@@ -120,6 +127,23 @@ export default function ProfileEditScreen() {
     };
   }, [reloadKey]);
 
+  useEffect(() => {
+    let active = true;
+
+    listCities()
+      .then((rows) => {
+        if (active) setCities(rows);
+      })
+      .catch((e) => {
+        if (!active) return;
+        setError(e instanceof Error ? e.message : 'Something went wrong.');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   async function onSave() {
     setError(null);
     setSaving(true);
@@ -129,7 +153,7 @@ export default function ProfileEditScreen() {
         gender,
         interestedIn,
         intention,
-        city: city.trim() || null,
+        cityId,
         bio: bio.trim() || null,
       });
       router.back();
@@ -200,6 +224,11 @@ export default function ProfileEditScreen() {
     ]);
   }
 
+  const search = citySearch.trim().toLowerCase();
+  const filteredCities = search
+    ? cities.filter((city) => city.name.toLowerCase().includes(search))
+    : cities;
+
   if (profile === null) {
     return <Redirect href="/onboarding" />;
   }
@@ -225,7 +254,11 @@ export default function ProfileEditScreen() {
       />
 
       <Text style={styles.label}>City</Text>
-      <TextInput style={styles.input} placeholder="City" value={city} onChangeText={setCity} />
+      <Pressable style={styles.input} onPress={() => setCityModalVisible(true)}>
+        <Text style={cityName ? styles.cityValue : styles.cityPlaceholder}>
+          {cityName ?? 'Choose a city'}
+        </Text>
+      </Pressable>
 
       <Text style={styles.label}>Bio</Text>
       <TextInput
@@ -286,6 +319,44 @@ export default function ProfileEditScreen() {
       <Pressable style={styles.button} onPress={onSave} disabled={saving}>
         {saving ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.buttonText}>Save</Text>}
       </Pressable>
+
+      <Modal
+        visible={cityModalVisible}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setCityModalVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Choose a city</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Search cities"
+              value={citySearch}
+              onChangeText={setCitySearch}
+            />
+            <ScrollView style={styles.cityList}>
+              {filteredCities.map((city) => (
+                <Pressable
+                  key={city.id}
+                  style={styles.cityOption}
+                  onPress={() => {
+                    setCityId(city.id);
+                    setCityName(city.name);
+                    setCitySearch('');
+                    setCityModalVisible(false);
+                  }}
+                >
+                  <Text style={styles.cityOptionText}>{city.name}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+            <Pressable style={styles.secondaryButton} onPress={() => setCityModalVisible(false)}>
+              <Text style={styles.secondaryButtonText}>Close</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
@@ -305,7 +376,21 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     fontSize: 16,
   },
+  cityValue: { fontSize: 16, color: '#333' },
+  cityPlaceholder: { fontSize: 16, color: '#8a9492' },
   bioInput: { minHeight: 96, textAlignVertical: 'top' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
+  modalCard: {
+    backgroundColor: '#ffffff',
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    padding: 24,
+    maxHeight: '80%',
+  },
+  modalTitle: { fontSize: 20, fontWeight: '800', color: '#0B4F4A', marginBottom: 16 },
+  cityList: { marginBottom: 16 },
+  cityOption: { paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#eef2f1' },
+  cityOptionText: { fontSize: 16, color: '#0B4F4A' },
   optionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     borderWidth: 1,

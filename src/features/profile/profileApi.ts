@@ -20,11 +20,14 @@ export type UpdateProfileInput = {
   gender: Gender | null;
   interestedIn: InterestedIn | null;
   intention: Intention | null;
-  city: string | null;
+  cityId: string | null;
   bio: string | null;
 };
 
-export type ProfileWithPhotos = ProfileRow & { photos: PhotoRow[] };
+export type ProfileWithPhotos = ProfileRow & {
+  photos: PhotoRow[];
+  city_name: string | null;
+};
 
 const GENDER_VALUES = GENDERS.map((option) => option.value);
 const INTERESTED_IN_VALUES = INTERESTED_IN.map((option) => option.value);
@@ -91,6 +94,10 @@ export async function updateProfile(input: UpdateProfileInput): Promise<ProfileR
     throw new Error('Choose a valid intention.');
   }
 
+  if (input.cityId !== null && input.cityId.trim() === '') {
+    throw new Error('Choose a valid city.');
+  }
+
   const bio = input.bio?.trim() || null;
   if (bio !== null && bio.length > 500) {
     throw new Error('Keep your bio to 500 characters or fewer.');
@@ -103,7 +110,7 @@ export async function updateProfile(input: UpdateProfileInput): Promise<ProfileR
       gender: input.gender,
       interested_in: input.interestedIn,
       intention: input.intention,
-      city: input.city?.trim() || null,
+      city_id: input.cityId,
       bio,
     })
     .eq('id', userId)
@@ -126,6 +133,20 @@ export async function getMyProfile(): Promise<ProfileWithPhotos | null> {
   if (profileError) throw new Error(profileError.message);
   if (!profile) return null;
 
+  const profileRow = profile as ProfileRow;
+
+  let cityName: string | null = null;
+  if (profileRow.city_id) {
+    const { data: city, error: cityError } = await supabase
+      .from('cities')
+      .select('name')
+      .eq('id', profileRow.city_id)
+      .maybeSingle();
+
+    if (cityError) throw new Error(cityError.message);
+    cityName = (city as { name: string } | null)?.name ?? null;
+  }
+
   const { data: photos, error: photosError } = await supabase
     .from('photos')
     .select('*')
@@ -135,5 +156,9 @@ export async function getMyProfile(): Promise<ProfileWithPhotos | null> {
 
   if (photosError) throw new Error(photosError.message);
 
-  return { ...(profile as ProfileRow), photos: (photos as PhotoRow[]) ?? [] };
+  return {
+    ...profileRow,
+    photos: (photos as PhotoRow[]) ?? [],
+    city_name: cityName,
+  };
 }

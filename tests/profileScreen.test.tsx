@@ -39,7 +39,8 @@ test('shows the display name when a profile exists', async () => {
     gender: null,
     interested_in: null,
     intention: null,
-    city: null,
+    city_id: null,
+    city_name: null,
     bio: null,
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
@@ -51,4 +52,27 @@ test('shows the display name when a profile exists', async () => {
   });
 
   expect(await screen.findByText('Nhàkarédzo')).toBeTruthy();
+});
+
+test('shows the city name when present', async () => {
+  getMyProfileMock.mockResolvedValue({
+    id: 'user-1',
+    display_name: 'Nhàkarédzo',
+    birth_date: '2000-01-01',
+    gender: null,
+    interested_in: null,
+    intention: null,
+    city_id: 'city-1',
+    city_name: 'Harare',
+    bio: null,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+    photos: [],
+  });
+
+  await act(async () => {
+    render(<ProfileScreen />);
+  });
+
+  expect(await screen.findByText('Harare')).toBeTruthy();
 });

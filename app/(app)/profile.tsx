@@ -81,7 +81,7 @@ export default function ProfileScreen() {
     <ScrollView contentContainerStyle={styles.container}>
       {photoUrl ? <Image source={{ uri: photoUrl }} style={styles.photo} /> : null}
       <Text style={styles.name}>{profile.display_name}</Text>
-      {profile.city ? <Text style={styles.meta}>{profile.city}</Text> : null}
+      {profile.city_name ? <Text style={styles.meta}>{profile.city_name}</Text> : null}
       {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
 
       <Pressable style={styles.button} onPress={() => router.push('/profile/edit')}>
