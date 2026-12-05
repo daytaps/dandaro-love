@@ -10,7 +10,7 @@ jest.mock('../src/features/discovery/discoveryApi', () => ({
 jest.mock('../src/features/profile/profileApi', () => ({ getMyProfile: jest.fn() }));
 jest.mock('../src/features/profile/photoApi', () => ({ getSignedPhotoUrl: jest.fn() }));
 
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import {
   getDiscoveryCandidates,
@@ -88,6 +88,39 @@ test('a stale swipe drops the card and shows the next candidate', async () => {
   await fireEvent.press(await view.findByText('Like'));
 
   expect(await view.findByText('Bea, 28')).toBeTruthy();
+});
+
+test('reloads once when the initial deck is empty', async () => {
+  getDiscoveryCandidatesMock
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([candidate]);
+
+  const view = await render(<DiscoverScreen />);
+
+  expect(await view.findByText('Ada, 30')).toBeTruthy();
+  expect(getDiscoveryCandidatesMock).toHaveBeenCalledTimes(2);
+});
+
+test('reloads once when a swipe drains the last card', async () => {
+  getDiscoveryCandidatesMock
+    .mockResolvedValueOnce([candidate])
+    .mockResolvedValueOnce([secondCandidate]);
+
+  const view = await render(<DiscoverScreen />);
+  await fireEvent.press(await view.findByText('Like'));
+
+  expect(await view.findByText('Bea, 28')).toBeTruthy();
+  expect(getDiscoveryCandidatesMock).toHaveBeenCalledTimes(2);
+});
+
+test('stops after one reload when the deck stays empty', async () => {
+  getDiscoveryCandidatesMock.mockResolvedValue([]);
+
+  const view = await render(<DiscoverScreen />);
+
+  await waitFor(() => expect(getDiscoveryCandidatesMock).toHaveBeenCalledTimes(2));
+  expect(await view.findByText('No more profiles nearby.')).toBeTruthy();
+  expect(getDiscoveryCandidatesMock).toHaveBeenCalledTimes(2);
 });
 
 test('prompts an incomplete profile to finish setup', async () => {

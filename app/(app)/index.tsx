@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -42,6 +42,7 @@ export default function DiscoverScreen() {
   const [photo, setPhoto] = useState<{ photoPath: string; url: string } | null>(null);
   const [matchId, setMatchId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const reloadedRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -53,12 +54,8 @@ export default function DiscoverScreen() {
         setProfile(data);
         if (!isProfileComplete(data)) return;
 
-        let rows = await getDiscoveryCandidates(10);
+        const rows = await getDiscoveryCandidates(10);
         if (!active) return;
-        if (rows.length === 0) {
-          rows = await getDiscoveryCandidates(10);
-          if (!active) return;
-        }
         setDeck(rows);
       } catch (e) {
         if (!active) return;
@@ -70,6 +67,28 @@ export default function DiscoverScreen() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (profile === undefined) return;
+    if (!isProfileComplete(profile)) return;
+    if (deck === null || deck.length > 0) return;
+    if (reloadedRef.current) return;
+
+    reloadedRef.current = true;
+    let active = true;
+
+    getDiscoveryCandidates(10)
+      .then((rows) => {
+        if (active) setDeck(rows);
+      })
+      .catch((e) => {
+        if (active) setError(e instanceof Error ? e.message : 'Something went wrong.');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [profile, deck]);
 
   const current = deck && deck.length > 0 ? deck[0] : null;
 
