@@ -42,7 +42,9 @@ export default function DiscoverScreen() {
   const [photo, setPhoto] = useState<{ photoPath: string; url: string } | null>(null);
   const [matchId, setMatchId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [swipeError, setSwipeError] = useState<string | null>(null);
   const reloadedRef = useRef(false);
+  const inFlightRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -112,8 +114,13 @@ export default function DiscoverScreen() {
     current && photo && photo.photoPath === current.photoPath ? photo.url : null;
 
   async function handleSwipe(type: 'like' | 'pass') {
+    if (inFlightRef.current) return;
+
     const card = deck && deck.length > 0 ? deck[0] : null;
     if (!card) return;
+
+    inFlightRef.current = true;
+    setSwipeError(null);
 
     try {
       const result = await recordSwipe(card.profileId, type);
@@ -123,7 +130,9 @@ export default function DiscoverScreen() {
         setMatchId(result.matchId);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong.');
+      setSwipeError(e instanceof Error ? e.message : 'Something went wrong.');
+    } finally {
+      inFlightRef.current = false;
     }
   }
 
@@ -245,6 +254,8 @@ export default function DiscoverScreen() {
         </Pressable>
       </View>
 
+      {swipeError ? <Text style={styles.inlineError}>{swipeError}</Text> : null}
+
       {matchModal}
     </View>
   );
@@ -299,6 +310,7 @@ const styles = StyleSheet.create({
   prompt: { fontSize: 16, color: '#555', textAlign: 'center' },
   empty: { fontSize: 16, color: '#555', textAlign: 'center' },
   error: { color: '#b3261e', textAlign: 'center' },
+  inlineError: { color: '#b3261e', textAlign: 'center', marginTop: 12 },
   primaryButton: {
     marginTop: 20,
     backgroundColor: '#0E7C7B',

@@ -10,6 +10,7 @@ jest.mock('../src/features/discovery/discoveryApi', () => ({
 jest.mock('../src/features/profile/profileApi', () => ({ getMyProfile: jest.fn() }));
 jest.mock('../src/features/profile/photoApi', () => ({ getSignedPhotoUrl: jest.fn() }));
 
+import { act } from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import {
@@ -121,6 +122,62 @@ test('stops after one reload when the deck stays empty', async () => {
   await waitFor(() => expect(getDiscoveryCandidatesMock).toHaveBeenCalledTimes(2));
   expect(await view.findByText('No more profiles nearby.')).toBeTruthy();
   expect(getDiscoveryCandidatesMock).toHaveBeenCalledTimes(2);
+});
+
+test('ignores a double-tap while a swipe is in flight', async () => {
+  getDiscoveryCandidatesMock.mockResolvedValue([candidate, secondCandidate]);
+  let resolveSwipe!: (value: { matched: boolean; matchId: string | null; stale: boolean }) => void;
+  recordSwipeMock.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        resolveSwipe = resolve;
+      })
+  );
+
+  const view = await render(<DiscoverScreen />);
+  await view.findByText('Ada, 30');
+
+  let fiber = view.getByText('Like').unstable_fiber;
+  let onPress: (() => void) | undefined;
+  while (fiber && !onPress) {
+    const candidateHandler = (fiber.memoizedProps as { onPress?: unknown } | null)?.onPress;
+    if (typeof candidateHandler === 'function') {
+      onPress = candidateHandler as () => void;
+    }
+    fiber = fiber.return;
+  }
+
+  await act(async () => {
+    onPress?.();
+    onPress?.();
+
+    expect(recordSwipeMock).toHaveBeenCalledTimes(1);
+    expect(recordSwipeMock).toHaveBeenCalledWith('p2', 'like');
+
+    resolveSwipe({ matched: false, matchId: null, stale: false });
+  });
+
+  expect(await view.findByText('Bea, 28')).toBeTruthy();
+});
+
+test('a transient swipe error keeps the card and can retry', async () => {
+  getDiscoveryCandidatesMock.mockResolvedValue([candidate, secondCandidate]);
+  recordSwipeMock
+    .mockRejectedValueOnce(new Error('Network error'))
+    .mockResolvedValueOnce({ matched: false, matchId: null, stale: false });
+
+  const view = await render(<DiscoverScreen />);
+  await view.findByText('Ada, 30');
+
+  await fireEvent.press(view.getByText('Like'));
+
+  expect(await view.findByText('Network error')).toBeTruthy();
+  expect(view.getByText('Ada, 30')).toBeTruthy();
+
+  await fireEvent.press(view.getByText('Like'));
+
+  expect(await view.findByText('Bea, 28')).toBeTruthy();
+  expect(recordSwipeMock).toHaveBeenCalledTimes(2);
 });
 
 test('prompts an incomplete profile to finish setup', async () => {
