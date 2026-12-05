@@ -1,6 +1,6 @@
 # Discovery & Matching Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Turn the profile app into a dating app with a city-filtered discovery deck, like/pass swipes, mutual matches, a conversation shell, and a matches tab.
 
@@ -46,7 +46,7 @@ These failure modes are implied by the spec but not fully pinned by any single t
 **Interfaces:**
 - Produces: intention check accepts `long_term`, `short_term`, `friends`, `figuring_out`; gender accepts `woman`, `man`, `nonbinary`, `other`, `prefer_not_to_say`; `enforce_photo_limit` sets `is_main = true` on a profile's first photo; existing photos with no main get one.
 
-- [ ] **Step 1: Write the failing pgTAP test**
+- [x] **Step 1: Write the failing pgTAP test**
 
 ```sql
 begin;
@@ -100,12 +100,12 @@ select * from finish();
 rollback;
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: FAIL — `dating` is still accepted and the first photo stays non-main.
 
-- [ ] **Step 3: Write `supabase/migrations/0006_canonical_values.sql`**
+- [x] **Step 3: Write `supabase/migrations/0006_canonical_values.sql`**
 
 Include:
 
@@ -114,12 +114,12 @@ Include:
 3. Backfill one main photo per profile that has photos and no main, choosing the lowest `(position, created_at)`.
 4. `create or replace function public.enforce_photo_limit()` with the existing 6-photo rule plus `new.is_main := true` when the profile currently has zero photos.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: PASS (6 assertions).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add supabase/migrations/0006_canonical_values.sql supabase/tests/canonical_values_test.sql
@@ -137,7 +137,7 @@ git commit -m "fix: align discovery field values and first-photo main"
 **Interfaces:**
 - Produces: `public.cities(id uuid, name text, country_code char(2), latitude double precision, longitude double precision)`; 34 seeded rows; `profiles.city_id uuid references cities(id)`; old `profiles.city` dropped.
 
-- [ ] **Step 1: Write the failing pgTAP test**
+- [x] **Step 1: Write the failing pgTAP test**
 
 ```sql
 begin;
@@ -177,12 +177,12 @@ select * from finish();
 rollback;
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: FAIL — relation `public.cities` does not exist.
 
-- [ ] **Step 3: Write `supabase/migrations/0007_cities.sql`**
+- [x] **Step 3: Write `supabase/migrations/0007_cities.sql`**
 
 Create the table, unique index on `(lower(name), country_code)`, RLS with an authenticated select policy only, and seed these rows (name, country, latitude, longitude):
 
@@ -225,12 +225,12 @@ Other (Mozambique), MZ, -18.6657, 35.5296
 
 Add `profiles.city_id uuid references public.cities(id)`. Backfill: trim, lowercase, strip a trailing `, <country name>`, map `port elizabeth` to `Gqeberha`; match exact city name. Map remaining non-empty values to that country's `Other (...)` row when the text contains `south africa`, `zimbabwe`, `zambia`, `botswana`, `namibia`, or `mozambique`. Then drop `profiles.city`.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: PASS (5 assertions).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add supabase/migrations/0007_cities.sql supabase/tests/cities_test.sql
@@ -248,7 +248,7 @@ git commit -m "feat: add cities and profile city_id"
 **Interfaces:**
 - Produces: tables `settings`, `likes`, `matches`, `conversations` with RLS described in spec §7. `likes` has no client insert policy. `matches` and `conversations` have no client write policy.
 
-- [ ] **Step 1: Write the failing pgTAP test**
+- [x] **Step 1: Write the failing pgTAP test**
 
 ```sql
 begin;
@@ -336,21 +336,21 @@ select * from finish();
 rollback;
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: FAIL — relation `public.settings` does not exist.
 
-- [ ] **Step 3: Write `supabase/migrations/0008_matching_schema.sql`**
+- [x] **Step 3: Write `supabase/migrations/0008_matching_schema.sql`**
 
 Implement exactly the columns, checks, indexes, and RLS from spec §7. Use `auth.uid() = user_id` for settings, `auth.uid() = liker_id` for likes select only, and match membership for `matches` and `conversations`. Add an index on `likes(target_id)` and another on `matches(user_b)`.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: PASS (9 assertions).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add supabase/migrations/0008_matching_schema.sql supabase/tests/matching_schema_test.sql
@@ -368,7 +368,7 @@ git commit -m "feat: add settings, likes, matches and conversations"
 **Interfaces:**
 - Produces: `public.haversine_km(double precision, double precision, double precision, double precision) returns double precision`; `public.is_eligible_candidate(p_viewer uuid, p_target uuid) returns boolean`; `public.get_discovery_candidates(p_limit int default 10)` returning `table(profile_id uuid, display_name text, age int, city_name text, photo_path text, bio text, intention text, gender text)`.
 
-- [ ] **Step 1: Write the failing pgTAP test**
+- [x] **Step 1: Write the failing pgTAP test**
 
 ```sql
 begin;
@@ -479,12 +479,12 @@ select * from finish();
 rollback;
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: FAIL — function `get_discovery_candidates` does not exist.
 
-- [ ] **Step 3: Write `supabase/migrations/0009_discovery_rpc.sql`**
+- [x] **Step 3: Write `supabase/migrations/0009_discovery_rpc.sql`**
 
 1. `haversine_km` uses the standard 6371 km Earth radius and returns `double precision`.
 2. `is_eligible_candidate(p_viewer, p_target)` is `security definer`, `stable`, `set search_path = ''`, returns false when either id is null or equal. It returns true only when the target:
@@ -499,12 +499,12 @@ Expected: FAIL — function `get_discovery_candidates` does not exist.
 3. `get_discovery_candidates(p_limit int default 10)` is `security definer`, `stable`, requires `auth.uid()`, returns early with no rows when the viewer lacks `gender`, `interested_in`, or `city_id`, and returns the columns above. Exclude the viewer and anyone the viewer already liked or passed. Join the main photo as `coalesce(is_main, ordered first)`: `order by is_main desc, position, created_at limit 1`. Order by distance ascending then `random()`. Clamp the limit to `1..50`.
 4. `grant execute` to `authenticated` for both public functions.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: PASS (7 assertions).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add supabase/migrations/0009_discovery_rpc.sql supabase/tests/discovery_rpc_test.sql
@@ -522,7 +522,7 @@ git commit -m "feat: add discovery eligibility and candidates RPC"
 **Interfaces:**
 - Produces: `public.record_swipe(p_target uuid, p_type text) returns jsonb` with keys `matched`, `match_id`, `stale`. Only writer to `likes`, `matches`, and `conversations`.
 
-- [ ] **Step 1: Write the failing pgTAP test**
+- [x] **Step 1: Write the failing pgTAP test**
 
 ```sql
 begin;
@@ -596,12 +596,12 @@ select * from finish();
 rollback;
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: FAIL — function `record_swipe` does not exist.
 
-- [ ] **Step 3: Write `supabase/migrations/0010_swipe_rpc.sql`**
+- [x] **Step 3: Write `supabase/migrations/0010_swipe_rpc.sql`**
 
 Implement `record_swipe` as `security definer`, `set search_path = ''`:
 
@@ -614,16 +614,16 @@ Implement `record_swipe` as `security definer`, `set search_path = ''`:
 7. When the inserted type is `like` and the target already liked the viewer, insert `matches` with `least(uid, target)` and `greatest(uid, target)`, tolerating an existing row, then insert its conversation with `on conflict (match_id) do nothing`. Return the match id and `matched = true`; otherwise `matched = false` and `match_id = null`. Always `stale = false` on success.
 8. `grant execute` to `authenticated`.
 
-- [ ] **Step 4: Add the rate-limit assertion to the same test file**
+- [x] **Step 4: Add the rate-limit assertion to the same test file**
 
 Insert a second test block in `swipe_rpc_test.sql` that seeds user `00000000-0000-0000-0000-000000000301` as a woman interested in men, creates 201 other eligible men in Harare with photos, inserts 200 like rows as superuser, switches to that user, and asserts the next like raises `P0001` while a pass still succeeds. Change `select plan(8)` to `select plan(10)`.
 
-- [ ] **Step 5: Run test to verify it passes**
+- [x] **Step 5: Run test to verify it passes**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: PASS (10 assertions).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add supabase/migrations/0010_swipe_rpc.sql supabase/tests/swipe_rpc_test.sql
@@ -642,7 +642,7 @@ git commit -m "feat: add swipe RPC with cap and match transaction"
 **Interfaces:**
 - Produces: `public.can_view_profile_photo(object_name text) returns boolean`; `public.get_public_profile(p_profile_id uuid) returns jsonb`; `public.get_my_matches()` returning `table(match_id uuid, profile_id uuid, display_name text, photo_path text, created_at timestamptz)`; storage select policy `profile_photos_select_visible`.
 
-- [ ] **Step 1: Write the failing pgTAP test**
+- [x] **Step 1: Write the failing pgTAP test**
 
 ```sql
 begin;
@@ -706,12 +706,12 @@ select * from finish();
 rollback;
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: FAIL — function `can_view_profile_photo` does not exist.
 
-- [ ] **Step 3: Write `supabase/migrations/0011_public_profile.sql`**
+- [x] **Step 3: Write `supabase/migrations/0011_public_profile.sql`**
 
 1. `can_view_profile_photo(object_name text)` is `security definer`, `stable`, requires auth, returns false on null auth. Parse the owner from `split_part(object_name, '/', 1)`; catch invalid UUIDs by returning false. Allow when the owner is the caller, when the owner has a city and at least one photo and is discoverable, or when the caller shares a match with the owner.
 2. Drop policy `profile_photos_select_own` and create `profile_photos_select_visible` on `storage.objects` for select to authenticated using `bucket_id = 'profile-photos' and public.can_view_profile_photo(name)`.
@@ -719,16 +719,16 @@ Expected: FAIL — function `can_view_profile_photo` does not exist.
 4. `get_my_matches()` returns matches for the caller, newest first, with the other profile id, display name, main photo path (fallback first photo), and match `created_at`.
 5. Grant execute on `can_view_profile_photo` to `anon, authenticated`; grant execute on both RPCs to `authenticated`. The function returns false for anonymous callers.
 
-- [ ] **Step 4: Update `supabase/tests/storage_test.sql`**
+- [x] **Step 4: Update `supabase/tests/storage_test.sql`**
 
 Keep `select plan(3)`. Change assertion 3 to require policy `profile_photos_select_visible` with `qual like '%can_view_profile_photo%'`. Assertion 2 still expects four `profile_photos_%` policies.
 
-- [ ] **Step 5: Run test to verify it passes**
+- [x] **Step 5: Run test to verify it passes**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: PASS (all assertions, including the updated storage test).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add supabase/migrations/0011_public_profile.sql supabase/tests/public_profile_test.sql supabase/tests/storage_test.sql
@@ -750,7 +750,7 @@ git commit -m "feat: scope photo visibility and add public profile RPCs"
 **Interfaces:**
 - Produces: `Database` entries for `cities`, `settings`, `likes`, `matches`, `conversations`, and functions `get_discovery_candidates`, `record_swipe`, `get_public_profile`, `get_my_matches`; `DISTANCE_TIERS`, `AGE_MIN`, `AGE_MAX`, `DEFAULT_SETTINGS`; `DiscoverySettings`, `getMySettings()`, `saveSettings(input)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `tests/discoveryOptions.test.ts` asserts:
 
@@ -796,12 +796,12 @@ test('upserts snake_case columns', async () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `npx jest tests/discoveryOptions.test.ts tests/settingsApi.test.ts`
 Expected: FAIL — modules do not exist.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `profileOptions.ts`: change `non_binary` to `nonbinary`; change intentions to `long_term`, `short_term`, `friends`, `figuring_out` with labels `Long-term relationship`, `Something casual`, `Friends first`, `Figuring it out`.
 
@@ -828,12 +828,12 @@ export const DEFAULT_SETTINGS = {
 
 `db.ts`: add the new tables and RPC signatures. Model RPC returns as `Json` where the SQL returns `jsonb`; model `get_discovery_candidates` and `get_my_matches` as arrays of their row shapes.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `npx jest tests/discoveryOptions.test.ts tests/settingsApi.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/types/db.ts src/features/profile/profileOptions.ts src/features/discovery tests/discoveryOptions.test.ts tests/settingsApi.test.ts
@@ -851,7 +851,7 @@ git commit -m "feat: add discovery options and settings API"
 **Interfaces:**
 - Produces: `CandidateCard`, `SwipeResult`, `MatchSummary`, `PublicProfile`, `getDiscoveryCandidates(limit)`, `recordSwipe(targetId, type)`, `getMyMatches()`, `getPublicProfile(profileId)`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 jest.mock('../src/lib/supabase', () => ({
@@ -916,21 +916,21 @@ test('public profile maps photo_paths and returns null when denied', async () =>
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npx jest tests/discoveryApi.test.ts`
 Expected: FAIL — module does not exist.
 
-- [ ] **Step 3: Implement `discoveryApi.ts`**
+- [x] **Step 3: Implement `discoveryApi.ts`**
 
 Require a session and throw `You must be signed in.` when absent. Throw `error.message` on RPC errors. Map every snake_case field to the camelCase types. `recordSwipe` casts `type` to the SQL argument and defaults missing `stale` to false. `getMyMatches` maps rows and returns `[]` when data is null. `getPublicProfile` returns null when data is null.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `npx jest tests/discoveryApi.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/features/discovery/discoveryApi.ts tests/discoveryApi.test.ts
@@ -956,7 +956,7 @@ git commit -m "feat: add discovery API client"
 **Interfaces:**
 - Produces: `City`, `listCities()`; `UpdateProfileInput.cityId: string | null`; `ProfileWithPhotos.city_name: string | null`; city picker on the edit screen.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `tests/citiesApi.test.ts` asserts `listCities()` selects `id, name, country_code, latitude, longitude`, orders by `name`, and maps to `{ id, name, countryCode, latitude, longitude }`.
 
@@ -975,12 +975,12 @@ and asserts `getMyProfile` returns `city_name: 'Harare'` when `city_id` is set.
 
 `tests/profileScreen.test.tsx` updates fixtures to include `city_id: null` and `city_name: null`, and asserts `Harare` renders when `city_name` is present.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `npx jest tests/citiesApi.test.ts tests/profileApi.test.ts tests/profileEdit.test.tsx tests/profileScreen.test.tsx`
 Expected: FAIL — `cityId`, `city_name`, and `listCities` do not exist.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `citiesApi.ts` maps `country_code` to `countryCode`.
 
@@ -990,12 +990,12 @@ Expected: FAIL — `cityId`, `city_name`, and `listCities` do not exist.
 
 `profile.tsx`: show `profile.city_name` instead of `profile.city`.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `npx jest tests/citiesApi.test.ts tests/profileApi.test.ts tests/profileEdit.test.tsx tests/profileScreen.test.tsx`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/features/discovery/citiesApi.ts src/types/db.ts src/features/profile/profileApi.ts src/features/profile/profileOptions.ts "app/(app)/profile/edit.tsx" "app/(app)/profile.tsx" tests
@@ -1018,7 +1018,7 @@ git commit -m "feat: use canonical cities on profiles"
 - Consumes: `getMyMatches`, `getPublicProfile`, `getSignedPhotoUrl`.
 - Produces: tabs Discover/Matches/Profile; hidden routes `filters`, `profile/edit`, `onboarding`, `user/[id]`, `match/[id]`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```tsx
 jest.mock('expo-router', () => {
@@ -1052,12 +1052,12 @@ test('shows an empty state with no matches', async () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npx jest tests/matchesScreen.test.tsx`
 Expected: FAIL — module does not exist.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `_layout.tsx`: keep the loading and session guard. Replace `Stack` with `Tabs` from `expo-router`. Screens: `index` (Discover), `matches` (Matches), `profile` (Profile). Add `profile/edit`, `onboarding`, `filters`, `user/[id]`, `match/[id]` with `options={{ href: null }}`. Use `headerShown: false`.
 
@@ -1067,12 +1067,12 @@ Expected: FAIL — module does not exist.
 
 `match/[id].tsx`: read `id`; show `Chat with your match is coming soon.` and a back button.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `npx jest tests/matchesScreen.test.tsx tests/sessionGuard.test.tsx`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add "app/(app)/_layout.tsx" "app/(app)/matches.tsx" "app/(app)/user" "app/(app)/match" tests/matchesScreen.test.tsx tests/sessionGuard.test.tsx
@@ -1090,7 +1090,7 @@ git commit -m "feat: add tabs, matches list and placeholder routes"
 **Interfaces:**
 - Consumes: `getMySettings`, `saveSettings`, `DISTANCE_TIERS`, `INTENTIONS`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```tsx
 test('loads defaults and saves age, distance, intention, and visibility', async () => {
@@ -1115,21 +1115,21 @@ test('loads defaults and saves age, distance, intention, and visibility', async 
 
 Add a second test: entering `17` shows `Age must be between 18 and 99.` and does not call `saveSettings`.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npx jest tests/filtersScreen.test.tsx`
 Expected: FAIL — module does not exist.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Load settings on mount. Render two numeric `TextInput`s with placeholders `Min age` and `Max age`, distance chips from `DISTANCE_TIERS`, intention chips from `INTENTIONS` plus an `Any intention` chip, and a `Switch` labelled `Show me on Discover`. Validate locally with the same rules as `saveSettings`; show the exact errors `Age must be between 18 and 99.`, `Minimum age cannot be greater than maximum age.`, and `Choose a valid distance.`. On success call `saveSettings`, then `router.back()`.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `npx jest tests/filtersScreen.test.tsx`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add "app/(app)/filters.tsx" tests/filtersScreen.test.tsx
@@ -1149,7 +1149,7 @@ git commit -m "feat: add discovery filters screen"
 - Consumes: `getDiscoveryCandidates`, `recordSwipe`, `getMyProfile`, `getSignedPhotoUrl`.
 - Produces: card deck with like/pass buttons and horizontal swipe; match modal; incomplete-profile prompt; stale-card advance.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```tsx
 test('shows a candidate and records a like', async () => {
@@ -1192,12 +1192,12 @@ test('prompts an incomplete profile to finish setup', async () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `npx jest tests/discoverScreen.test.tsx`
 Expected: FAIL — modules do not exist.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `SwipeCard.tsx`: wrap children in `Animated.View`; use `PanResponder` to translate horizontally. On release past 80 px call `onSwipeRight` or `onSwipeLeft`; otherwise spring back. Export `SwipeCard({ children, onSwipeLeft, onSwipeRight })`.
 
@@ -1205,12 +1205,12 @@ Expected: FAIL — modules do not exist.
 
 Use en-GB copy exactly as quoted above.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `npx jest tests/discoverScreen.test.tsx`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/features/discovery/SwipeCard.tsx "app/(app)/index.tsx" tests/discoverScreen.test.tsx
@@ -1225,31 +1225,31 @@ git commit -m "feat: add discovery deck and match modal"
 - Modify: `docs/superpowers/plans/2026-12-02-discovery-matching.md` (tick every checkbox)
 - Modify: `.superpowers/sdd/2026-12-02-discovery-matching/progress.md` (create the ledger if absent)
 
-- [ ] **Step 1: Run the full database suite**
+- [x] **Step 1: Run the full database suite**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: PASS — every pgTAP file, including Plan 2 tests.
 
-- [ ] **Step 2: Run the full client suite**
+- [x] **Step 2: Run the full client suite**
 
 Run: `npm test`
 Expected: PASS — all Jest suites.
 
-- [ ] **Step 3: Typecheck**
+- [x] **Step 3: Typecheck**
 
 Run: `npx tsc --noEmit`
 Expected: no output, exit 0.
 
-- [ ] **Step 4: Verify the worktree**
+- [x] **Step 4: Verify the worktree**
 
 Run: `git status --short`
 Expected: only the plan and ledger changes from this task.
 
-- [ ] **Step 5: Record the ledger**
+- [x] **Step 5: Record the ledger**
 
 Create `.superpowers/sdd/2026-12-02-discovery-matching/progress.md` with the plan path, one complete line per task, and any rulings. Do not claim manual simulator tests that were not run.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add docs/superpowers/plans/2026-12-02-discovery-matching.md .superpowers/sdd/2026-12-02-discovery-matching/progress.md
