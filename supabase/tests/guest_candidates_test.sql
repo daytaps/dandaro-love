@@ -66,10 +66,34 @@ select is(
   0,
   'anon cannot list profile photos');
 
+reset role;
+
+insert into auth.users (id, email, phone_confirmed_at, email_confirmed_at)
+select gen_random_uuid(), 'bulk' || g || '@example.com', now(), now()
+from generate_series(1, 51) g;
+
+insert into public.profiles (id, display_name, birth_date, gender, interested_in, city_id)
+select u.id,
+       'Bulk ' || row_number() over (order by u.email),
+       (current_date - interval '30 years')::date,
+       'woman',
+       'men',
+       (select id from public.cities where name = 'Harare')
+from auth.users u
+where u.email like 'bulk%@example.com';
+
+insert into public.photos (profile_id, storage_path)
+select p.id, p.id::text || '/1.jpg'
+from public.profiles p
+join auth.users u on u.id = p.id
+where u.email like 'bulk%@example.com';
+
+set local role anon;
+
 select is(
   (select count(*)::int from public.get_guest_candidates(500)),
-  1,
-  'over-large limit is clamped to the eligible set');
+  50,
+  'over-large limit is clamped to 50');
 
 select is(
   (select count(*)::int from public.get_guest_candidates(0)),
