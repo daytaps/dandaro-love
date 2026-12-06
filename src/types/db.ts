@@ -254,6 +254,14 @@ export type Database = {
           gender: string | null;
         }[];
       };
+      get_guest_candidates: {
+        Args: { p_limit?: number };
+        Returns: {
+          first_name: string;
+          age: number;
+          city_name: string;
+        }[];
+      };
       record_swipe: {
         Args: { p_target: string; p_type: string };
         Returns: Json;

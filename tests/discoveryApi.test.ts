@@ -5,6 +5,7 @@ jest.mock('../src/lib/supabase', () => ({
 import { supabase } from '../src/lib/supabase';
 import {
   getDiscoveryCandidates,
+  getGuestCandidates,
   getMyMatches,
   getPublicProfile,
   recordSwipe,
@@ -73,4 +74,18 @@ test('public profile maps photo_paths and returns null when denied', async () =>
 
   rpc.mockResolvedValueOnce({ data: null, error: null });
   await expect(getPublicProfile('p3')).resolves.toBeNull();
+});
+
+test('maps guest candidates without requiring a session', async () => {
+  auth.getSession.mockClear();
+  rpc.mockResolvedValue({
+    data: [{ first_name: 'Ada', age: 30, city_name: 'Harare' }],
+    error: null,
+  });
+
+  await expect(getGuestCandidates()).resolves.toEqual([
+    { firstName: 'Ada', age: 30, cityName: 'Harare' },
+  ]);
+  expect(rpc).toHaveBeenCalledWith('get_guest_candidates', { p_limit: 20 });
+  expect(auth.getSession).not.toHaveBeenCalled();
 });

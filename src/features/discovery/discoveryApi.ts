@@ -37,6 +37,12 @@ export type PublicProfile = {
   photoPaths: string[];
 };
 
+export type GuestCandidate = {
+  firstName: string;
+  age: number;
+  cityName: string;
+};
+
 type SwipeType = 'like' | 'pass';
 
 type SwipeRpc = {
@@ -61,6 +67,20 @@ async function requireSession(): Promise<void> {
   if (error) throw new Error(error.message);
 
   if (!data.session?.user) throw new Error('You must be signed in.');
+}
+
+export async function getGuestCandidates(limit = 20): Promise<GuestCandidate[]> {
+  const { data, error } = await supabase.rpc('get_guest_candidates', {
+    p_limit: limit,
+  });
+
+  if (error) throw new Error(error.message);
+
+  return (data ?? []).map((row) => ({
+    firstName: row.first_name,
+    age: row.age,
+    cityName: row.city_name,
+  }));
 }
 
 export async function getDiscoveryCandidates(limit = 10): Promise<CandidateCard[]> {
