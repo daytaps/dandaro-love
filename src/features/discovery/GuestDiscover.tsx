@@ -22,9 +22,9 @@ export function GuestDiscover() {
       .then((rows) => {
         if (active) setCards(rows);
       })
-      .catch((e) => {
+      .catch(() => {
         if (!active) return;
-        setError(e instanceof Error ? e.message : 'Something went wrong.');
+        setError('Something went wrong.');
       });
 
     return () => {

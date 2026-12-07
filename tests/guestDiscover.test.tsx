@@ -12,10 +12,13 @@ jest.mock('../src/features/profile/photoApi', () => ({ getSignedPhotoUrl: jest.f
 
 import { fireEvent, render } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { getGuestCandidates } from '../src/features/discovery/discoveryApi';
+import { getGuestCandidates, getDiscoveryCandidates } from '../src/features/discovery/discoveryApi';
+import { getSignedPhotoUrl } from '../src/features/profile/photoApi';
 import DiscoverScreen from '../app/(app)/index';
 
 const getGuestCandidatesMock = getGuestCandidates as jest.Mock;
+const getDiscoveryCandidatesMock = getDiscoveryCandidates as jest.Mock;
+const getSignedPhotoUrlMock = getSignedPhotoUrl as jest.Mock;
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -30,6 +33,8 @@ test('renders minimal guest cards and no like or pass', async () => {
   expect(view.getByText('Harare')).toBeTruthy();
   expect(view.queryByText('Like')).toBeNull();
   expect(view.queryByText('Pass')).toBeNull();
+  expect(getSignedPhotoUrlMock).not.toHaveBeenCalled();
+  expect(getDiscoveryCandidatesMock).not.toHaveBeenCalled();
 });
 
 test('guest call to action opens sign-up', async () => {
@@ -59,7 +64,7 @@ test('guest feed failure shows a retry', async () => {
 
   const view = await render(<DiscoverScreen />);
 
-  expect(await view.findByText('Network error')).toBeTruthy();
+  expect(await view.findByText('Something went wrong.')).toBeTruthy();
   await fireEvent.press(view.getByText('Retry'));
   expect(await view.findByText('Ada, 30')).toBeTruthy();
 });

@@ -8,6 +8,10 @@ test('local ZA format becomes E.164', () => {
   expect(normalizeE164('0821234567', 'ZA')).toBe('+27821234567');
 });
 
+test('lower-case default country is normalised', () => {
+  expect(normalizeE164('0821234567', 'za')).toBe('+27821234567');
+});
+
 test('garbage returns null', () => {
   expect(normalizeE164('not-a-number')).toBeNull();
 });

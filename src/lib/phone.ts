@@ -10,6 +10,8 @@ export function parsePhoneInput(raw: string, defaultCountry = 'ZA'): ParsedPhone
   const cleaned = raw.trim().replace(/[\s\-.()]/g, '');
   if (!cleaned) return null;
 
+  const country = defaultCountry.toUpperCase() as CountryCode;
+
   let parsed;
   if (cleaned.startsWith('00')) {
     parsed = parsePhoneNumberFromString(`+${cleaned.slice(2)}`);
@@ -19,7 +21,7 @@ export function parsePhoneInput(raw: string, defaultCountry = 'ZA'): ParsedPhone
     const asInternational = parsePhoneNumberFromString(`+${cleaned}`);
     parsed = asInternational?.isValid()
       ? asInternational
-      : parsePhoneNumberFromString(cleaned, defaultCountry as CountryCode);
+      : parsePhoneNumberFromString(cleaned, country);
   }
 
   if (!parsed || !parsed.isValid()) return null;
