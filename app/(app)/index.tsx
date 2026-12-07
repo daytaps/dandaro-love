@@ -15,6 +15,8 @@ import {
   type CandidateCard,
 } from '../../src/features/discovery/discoveryApi';
 import { SwipeCard } from '../../src/features/discovery/SwipeCard';
+import { GuestDiscover } from '../../src/features/discovery/GuestDiscover';
+import { useSession } from '../../src/features/auth/useSession';
 import { getMyProfile, type ProfileWithPhotos } from '../../src/features/profile/profileApi';
 import { getSignedPhotoUrl } from '../../src/features/profile/photoApi';
 import { INTENTIONS } from '../../src/features/profile/profileOptions';
@@ -37,6 +39,16 @@ function intentionLabel(intention: CandidateCard['intention']): string | null {
 }
 
 export default function DiscoverScreen() {
+  const { session } = useSession();
+
+  if (session === null) {
+    return <GuestDiscover />;
+  }
+
+  return <SignedInDiscover />;
+}
+
+function SignedInDiscover() {
   const [profile, setProfile] = useState<ProfileWithPhotos | null | undefined>(undefined);
   const [deck, setDeck] = useState<CandidateCard[] | null>(null);
   const [photo, setPhoto] = useState<{ photoPath: string; url: string } | null>(null);

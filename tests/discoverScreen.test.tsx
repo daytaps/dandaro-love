@@ -3,8 +3,13 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('../src/features/discovery/discoveryApi', () => ({
+  getGuestCandidates: jest.fn(),
   getDiscoveryCandidates: jest.fn(),
   recordSwipe: jest.fn(),
+}));
+
+jest.mock('../src/features/auth/useSession', () => ({
+  useSession: () => ({ session: { user: { id: 'user-1' } }, loading: false }),
 }));
 
 jest.mock('../src/features/profile/profileApi', () => ({ getMyProfile: jest.fn() }));
