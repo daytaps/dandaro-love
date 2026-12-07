@@ -5,6 +5,7 @@ jest.mock('expo-router', () => {
     Stack: () => null,
     Tabs: () => null,
     Redirect: ({ href }: { href: string }) => React.createElement(Text, null, `redirect:${href}`),
+    usePathname: jest.fn(() => '/'),
   };
 });
 
@@ -25,12 +26,15 @@ jest.mock('../src/lib/signedUrlCache', () => ({
 
 import { act } from 'react';
 import { render, screen } from '@testing-library/react-native';
+import { usePathname } from 'expo-router';
 import { SessionProvider } from '../src/features/auth/SessionProvider';
 import { supabase } from '../src/lib/supabase';
 import { signedUrlCache } from '../src/lib/signedUrlCache';
 import AppLayout from '../app/(app)/_layout';
 
-test('unauthenticated users are redirected to sign-up', async () => {
+const usePathnameMock = usePathname as jest.Mock;
+
+async function renderLayout() {
   await act(async () => {
     render(
       <SessionProvider>
@@ -38,18 +42,32 @@ test('unauthenticated users are redirected to sign-up', async () => {
       </SessionProvider>
     );
   });
+}
 
+test('a guest can stay on Discover', async () => {
+  usePathnameMock.mockReturnValue('/');
+  await renderLayout();
+  expect(screen.queryByText('redirect:/sign-up')).toBeNull();
+});
+
+test('a guest on an account route is redirected to sign-up', async () => {
+  usePathnameMock.mockReturnValue('/matches');
+  await renderLayout();
   expect(screen.getByText('redirect:/sign-up')).toBeTruthy();
 });
 
-test('clears the signed URL cache when the auth state changes', async () => {
-  await act(async () => {
-    render(
-      <SessionProvider>
-        <AppLayout />
-      </SessionProvider>
-    );
+test('a signed-in user on an account route is not redirected', async () => {
+  (supabase.auth.getSession as jest.Mock).mockResolvedValueOnce({
+    data: { session: { user: { id: 'user-1' } } },
   });
+  usePathnameMock.mockReturnValue('/matches');
+  await renderLayout();
+  expect(screen.queryByText('redirect:/sign-up')).toBeNull();
+});
+
+test('clears the signed URL cache when the auth state changes', async () => {
+  usePathnameMock.mockReturnValue('/');
+  await renderLayout();
 
   const calls = (supabase.auth.onAuthStateChange as jest.Mock).mock.calls;
   const callback = calls[calls.length - 1][0];
@@ -63,14 +81,7 @@ test('clears the signed URL cache when the auth state changes', async () => {
 
 test('a failed session lookup resolves to unauthenticated instead of an endless spinner', async () => {
   (supabase.auth.getSession as jest.Mock).mockRejectedValueOnce(new Error('network down'));
-
-  await act(async () => {
-    render(
-      <SessionProvider>
-        <AppLayout />
-      </SessionProvider>
-    );
-  });
-
+  usePathnameMock.mockReturnValue('/matches');
+  await renderLayout();
   expect(screen.getByText('redirect:/sign-up')).toBeTruthy();
 });
