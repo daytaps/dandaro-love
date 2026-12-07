@@ -4,7 +4,7 @@ Safety-first dating app for Southern Africa, built with Expo, React Native, Type
 
 ## Requirements
 
-- Node.js 20 or newer
+- Node.js 22 or newer
 - npm
 - Supabase CLI
 - Expo Go or a development build for native device testing
