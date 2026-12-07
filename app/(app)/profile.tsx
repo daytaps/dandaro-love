@@ -14,7 +14,7 @@ import { getSignedPhotoUrl } from '../../src/features/profile/photoApi';
 
 export default function ProfileScreen() {
   const [profile, setProfile] = useState<ProfileWithPhotos | null | undefined>(undefined);
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<{ path: string; url: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -34,28 +34,27 @@ export default function ProfileScreen() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!profile) return;
+  const main = profile?.photos.find((photo) => photo.is_main) ?? profile?.photos[0] ?? null;
+  const mainPath = main?.storage_path ?? null;
 
-    const main = profile.photos.find((photo) => photo.is_main) ?? profile.photos[0];
-    if (!main) {
-      setPhotoUrl(null);
-      return;
-    }
+  useEffect(() => {
+    if (!mainPath) return;
 
     let active = true;
-    getSignedPhotoUrl(main.storage_path)
+    getSignedPhotoUrl(mainPath)
       .then((url) => {
-        if (active) setPhotoUrl(url);
+        if (active) setPhoto({ path: mainPath, url });
       })
       .catch(() => {
-        if (active) setPhotoUrl(null);
+        if (active) setPhoto(null);
       });
 
     return () => {
       active = false;
     };
-  }, [profile]);
+  }, [mainPath]);
+
+  const photoUrl = mainPath && photo?.path === mainPath ? photo.url : null;
 
   if (error) {
     return (

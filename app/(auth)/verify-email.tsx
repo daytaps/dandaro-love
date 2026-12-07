@@ -20,7 +20,6 @@ export default function VerifyEmailScreen() {
   const [sent, setSent] = useState(false);
 
   async function sendCode() {
-    setError(null);
     try {
       await requestEmailOtp(email);
       setSent(true);
@@ -29,9 +28,25 @@ export default function VerifyEmailScreen() {
     }
   }
 
+  function onResend() {
+    setError(null);
+    void sendCode();
+  }
+
   useEffect(() => {
-    sendCode();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let active = true;
+
+    requestEmailOtp(email)
+      .then(() => {
+        if (active) setSent(true);
+      })
+      .catch((e) => {
+        if (active) setError(e instanceof Error ? e.message : 'Something went wrong.');
+      });
+
+    return () => {
+      active = false;
+    };
   }, [email]);
 
   async function onVerify() {
@@ -68,7 +83,7 @@ export default function VerifyEmailScreen() {
         {busy ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.buttonText}>Verify email</Text>}
       </Pressable>
 
-      <Pressable onPress={sendCode} disabled={busy}>
+      <Pressable onPress={onResend} disabled={busy}>
         <Text style={styles.resend}>Resend code</Text>
       </Pressable>
     </View>
