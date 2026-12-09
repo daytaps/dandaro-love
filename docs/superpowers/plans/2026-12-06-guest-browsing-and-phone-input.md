@@ -1,6 +1,6 @@
 # Guest Browsing and Phone Input Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Let guests browse a minimal, photo-free Discover feed before sign-up, and make the phone field accept international and local numbers with a live preview.
 
@@ -47,7 +47,7 @@
   - `parsePhoneInput(raw: string, defaultCountry = 'ZA'): ParsedPhone | null`
   - `normalizeE164(raw: string, defaultCountry?: string): string | null` (existing signature kept)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Replace `tests/phone.test.ts` with:
 
@@ -95,17 +95,17 @@ test('parsePhoneInput needs a default country for a local number', () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `npx jest tests/phone.test.ts`
 Expected: FAIL because `parsePhoneInput` is not exported and the `00` case is not handled.
 
-- [ ] **Step 3: Install the parser**
+- [x] **Step 3: Install the parser**
 
 Run: `npx expo install libphonenumber-js`
 Expected: dependency added to `package.json`.
 
-- [ ] **Step 4: Implement `src/lib/phone.ts`**
+- [x] **Step 4: Implement `src/lib/phone.ts`**
 
 Use `parsePhoneNumberFromString` from `libphonenumber-js`. Implementation rules:
 
@@ -118,12 +118,12 @@ Use `parsePhoneNumberFromString` from `libphonenumber-js`. Implementation rules:
 - Return `parsed.number` as `e164`, `parsed.formatInternational()` as `international`, `parsed.formatNational()` as `national`.
 - `normalizeE164` keeps its current contract: a number without `+` or `00` and without a `defaultCountry` returns `null`. Otherwise it returns `parsePhoneInput(raw, defaultCountry)?.e164 ?? null`.
 
-- [ ] **Step 5: Run tests to verify they pass**
+- [x] **Step 5: Run tests to verify they pass**
 
 Run: `npx jest tests/phone.test.ts`
 Expected: PASS, 9 tests.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add package.json package-lock.json src/lib/phone.ts tests/phone.test.ts
@@ -142,7 +142,7 @@ git commit -m "feat: parse and preview international phone numbers"
 - Consumes: `parsePhoneInput` from Task 1.
 - Produces: no new exports.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `tests/signUpScreen.test.tsx`:
 
@@ -193,12 +193,12 @@ test('sends the E.164 number and opens phone verification', async () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `npx jest tests/signUpScreen.test.tsx`
 Expected: FAIL because no preview text exists and Send is not gated.
 
-- [ ] **Step 3: Implement the screen**
+- [x] **Step 3: Implement the screen**
 
 In `app/(auth)/sign-up.tsx`:
 
@@ -210,12 +210,12 @@ In `app/(auth)/sign-up.tsx`:
 - Disable the Send button when `busy || parsed === null || email.trim() === ''`.
 - Keep the existing en-GB copy and styles.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `npx jest tests/signUpScreen.test.tsx tests/phone.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add "app/(auth)/sign-up.tsx" tests/signUpScreen.test.tsx
@@ -234,7 +234,7 @@ git commit -m "feat: preview and validate phone input on sign-up"
 - Consumes: `public.profiles`, `public.photos`, `public.settings`, `public.cities`.
 - Produces: `public.get_guest_candidates(p_limit int default 20)` returning `table(first_name text, age int, city_name text)`.
 
-- [ ] **Step 1: Write the failing pgTAP test**
+- [x] **Step 1: Write the failing pgTAP test**
 
 Create `supabase/tests/guest_candidates_test.sql`:
 
@@ -345,12 +345,12 @@ select * from finish();
 rollback;
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: FAIL because `get_guest_candidates` does not exist.
 
-- [ ] **Step 3: Implement the migration**
+- [x] **Step 3: Implement the migration**
 
 Create `supabase/migrations/0012_guest_candidates.sql`:
 
@@ -395,12 +395,12 @@ revoke all on function public.get_guest_candidates(int) from public;
 grant execute on function public.get_guest_candidates(int) to anon, authenticated;
 ```
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: PASS, all suites.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add supabase/migrations/0012_guest_candidates.sql supabase/tests/guest_candidates_test.sql
@@ -421,7 +421,7 @@ git commit -m "feat: add anonymous guest candidate feed"
   - `type GuestCandidate = { firstName: string; age: number; cityName: string }`
   - `getGuestCandidates(limit = 20): Promise<GuestCandidate[]>`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Append to `tests/discoveryApi.test.ts`:
 
@@ -443,12 +443,12 @@ test('maps guest candidates without requiring a session', async () => {
 
 Update the import to include `getGuestCandidates`.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npx jest tests/discoveryApi.test.ts`
 Expected: FAIL because `getGuestCandidates` is not exported.
 
-- [ ] **Step 3: Implement the client**
+- [x] **Step 3: Implement the client**
 
 In `src/features/discovery/discoveryApi.ts`:
 
@@ -457,12 +457,12 @@ In `src/features/discovery/discoveryApi.ts`:
 - It does not call `requireSession`.
 - It calls `supabase.rpc('get_guest_candidates', { p_limit: limit })`, throws `error.message` on error, and maps rows to `{ firstName: row.first_name, age: row.age, cityName: row.city_name }`.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `npx jest tests/discoveryApi.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/features/discovery/discoveryApi.ts tests/discoveryApi.test.ts
@@ -481,7 +481,7 @@ git commit -m "feat: add guest candidates client"
 - Consumes: `useSession`, `usePathname`.
 - Produces: guest can render `/`; any other path redirects to `/sign-up`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Replace `tests/sessionGuard.test.tsx` with:
 
@@ -575,12 +575,12 @@ test('a failed session lookup resolves to unauthenticated instead of an endless 
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `npx jest tests/sessionGuard.test.tsx`
 Expected: FAIL because the layout still redirects every guest, including `/`.
 
-- [ ] **Step 3: Implement the layout**
+- [x] **Step 3: Implement the layout**
 
 In `app/(app)/_layout.tsx`:
 
@@ -590,12 +590,12 @@ In `app/(app)/_layout.tsx`:
 - If `!session`, render `Tabs` with `tabBarStyle: { display: 'none' }` and only `index` visible; set `matches` and `profile` to `{ href: null }`. Keep the other hidden routes.
 - If `session`, render the current three tabs unchanged.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `npx jest tests/sessionGuard.test.tsx`
 Expected: PASS, 5 tests.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add "app/(app)/_layout.tsx" tests/sessionGuard.test.tsx
@@ -616,7 +616,7 @@ git commit -m "feat: allow guests on discover and guard account routes"
 - Consumes: `getGuestCandidates`, `GuestCandidate` from Task 4; `useSession`; `router`.
 - Produces: `DiscoverScreen` renders guest list when there is no session.
 
-- [ ] **Step 1: Write the failing guest tests**
+- [x] **Step 1: Write the failing guest tests**
 
 Create `tests/guestDiscover.test.tsx`:
 
@@ -688,7 +688,7 @@ test('guest feed failure shows a retry', async () => {
 });
 ```
 
-- [ ] **Step 2: Update the signed-in tests**
+- [x] **Step 2: Update the signed-in tests**
 
 In `tests/discoverScreen.test.tsx`:
 
@@ -696,12 +696,12 @@ In `tests/discoverScreen.test.tsx`:
 - Add `getGuestCandidates: jest.fn()` to the `discoveryApi` mock.
 - Keep every existing test and assertion.
 
-- [ ] **Step 3: Run tests to verify they fail**
+- [x] **Step 3: Run tests to verify they fail**
 
 Run: `npx jest tests/guestDiscover.test.tsx tests/discoverScreen.test.tsx`
 Expected: guest tests FAIL because Discover has no guest branch.
 
-- [ ] **Step 4: Implement the guest screen**
+- [x] **Step 4: Implement the guest screen**
 
 Create `src/features/discovery/GuestDiscover.tsx`:
 
@@ -722,12 +722,12 @@ In `app/(app)/index.tsx`:
 - Add `export default function DiscoverScreen()` that calls `useSession()` and returns `<GuestDiscover />` when `session` is null, otherwise `<SignedInDiscover />`.
 - Do not change signed-in behaviour.
 
-- [ ] **Step 5: Run tests to verify they pass**
+- [x] **Step 5: Run tests to verify they pass**
 
 Run: `npx jest tests/guestDiscover.test.tsx tests/discoverScreen.test.tsx`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/features/discovery/GuestDiscover.tsx "app/(app)/index.tsx" tests/discoverScreen.test.tsx tests/guestDiscover.test.tsx
@@ -745,22 +745,22 @@ git commit -m "feat: show a photo-free guest discover feed"
 - Consumes: all previous tasks.
 - Produces: green suite and typecheck.
 
-- [ ] **Step 1: Run the full Jest suite**
+- [x] **Step 1: Run the full Jest suite**
 
 Run: `npx jest`
 Expected: PASS, all suites.
 
-- [ ] **Step 2: Run the typecheck**
+- [x] **Step 2: Run the typecheck**
 
 Run: `npx tsc --noEmit`
 Expected: exit 0.
 
-- [ ] **Step 3: Run the database suite**
+- [x] **Step 3: Run the database suite**
 
 Run: `npx --yes supabase@latest db reset && npx --yes supabase@latest test db`
 Expected: PASS, all pgTAP files including `guest_candidates_test.sql`.
 
-- [ ] **Step 4: Manual local check**
+- [x] **Step 4: Manual local check**
 
 With the Expo web server running at `http://127.0.0.1:8081`:
 
@@ -769,7 +769,7 @@ With the Expo web server running at `http://127.0.0.1:8081`:
 - Signed in: Discover still shows the swipe deck and the match modal works.
 - Sign-up: `0620197353` previews `+27 62 019 7353`; `123` blocks Send.
 
-- [ ] **Step 5: Commit any test-only adjustments**
+- [x] **Step 5: Commit any test-only adjustments**
 
 ```bash
 git add tests
