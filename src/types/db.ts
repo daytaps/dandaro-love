@@ -211,14 +211,17 @@ export type Database = {
           id: string;
           match_id: string;
           created_at: string;
+          last_message_at: string;
         };
         Insert: {
           id?: string;
           match_id: string;
           created_at?: string;
+          last_message_at?: string;
         };
         Update: {
           match_id?: string;
+          last_message_at?: string;
         };
         Relationships: [
           {
@@ -229,6 +232,44 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      messages: {
+        Row: {
+          id: string;
+          conversation_id: string;
+          sender_id: string;
+          body: string;
+          moderation_state: string;
+          created_at: string;
+        };
+        Insert: {
+          id: string;
+          conversation_id: string;
+          sender_id: string;
+          body: string;
+          moderation_state?: string;
+          created_at?: string;
+        };
+        Update: {
+          moderation_state?: string;
+        };
+        Relationships: [];
+      };
+      conversation_reads: {
+        Row: {
+          conversation_id: string;
+          user_id: string;
+          last_read_at: string;
+        };
+        Insert: {
+          conversation_id: string;
+          user_id: string;
+          last_read_at?: string;
+        };
+        Update: {
+          last_read_at?: string;
+        };
+        Relationships: [];
       };
     };
     Views: Record<string, never>;
@@ -274,10 +315,37 @@ export type Database = {
         Args: Record<string, never>;
         Returns: {
           match_id: string;
+          conversation_id: string;
           profile_id: string;
           display_name: string;
           photo_path: string | null;
           created_at: string;
+          last_message_body: string | null;
+          last_message_at: string;
+          unread_count: number;
+        }[];
+      };
+      send_message: {
+        Args: { p_conversation_id: string; p_body: string; p_id: string };
+        Returns: {
+          id: string;
+          conversation_id: string;
+          sender_id: string;
+          body: string;
+          created_at: string;
+        }[];
+      };
+      mark_conversation_read: {
+        Args: { p_conversation_id: string };
+        Returns: undefined;
+      };
+      get_conversation_for_match: {
+        Args: { p_match_id: string };
+        Returns: {
+          conversation_id: string;
+          other_profile_id: string;
+          display_name: string;
+          photo_path: string | null;
         }[];
       };
     };
