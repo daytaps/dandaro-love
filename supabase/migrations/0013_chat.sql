@@ -149,3 +149,160 @@ $$;
 
 revoke all on function public.send_message(uuid, text, uuid) from public, anon;
 grant execute on function public.send_message(uuid, text, uuid) to authenticated;
+
+create or replace function public.mark_conversation_read(p_conversation_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'Authentication required.' using errcode = '42501';
+  end if;
+
+  if not exists (
+    select 1
+      from public.conversations c
+      join public.matches m on m.id = c.match_id
+     where c.id = p_conversation_id
+       and (m.user_a = v_uid or m.user_b = v_uid)
+  ) then
+    raise exception 'You are not part of this conversation.' using errcode = 'P0001';
+  end if;
+
+  insert into public.conversation_reads (conversation_id, user_id, last_read_at)
+  values (p_conversation_id, v_uid, now())
+  on conflict (conversation_id, user_id) do update set last_read_at = now();
+end;
+$$;
+
+create or replace function public.get_conversation_for_match(p_match_id uuid)
+returns table (
+  conversation_id uuid,
+  other_profile_id uuid,
+  display_name text,
+  photo_path text
+)
+language plpgsql
+security definer
+stable
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'Authentication required.' using errcode = '42501';
+  end if;
+
+  return query
+  select c.id,
+         other.id,
+         p.display_name,
+         photo.storage_path
+    from public.matches m
+    join public.conversations c on c.match_id = m.id
+    cross join lateral (
+      select case when m.user_a = v_uid then m.user_b else m.user_a end as id
+    ) other
+    join public.profiles p on p.id = other.id
+    left join lateral (
+      select ph.storage_path
+        from public.photos ph
+       where ph.profile_id = other.id
+       order by ph.is_main desc, ph.position, ph.created_at
+       limit 1
+    ) photo on true
+   where m.id = p_match_id
+     and (m.user_a = v_uid or m.user_b = v_uid);
+end;
+$$;
+
+drop function public.get_my_matches();
+
+create function public.get_my_matches()
+returns table (
+  match_id uuid,
+  conversation_id uuid,
+  profile_id uuid,
+  display_name text,
+  photo_path text,
+  created_at timestamptz,
+  last_message_body text,
+  last_message_at timestamptz,
+  unread_count int
+)
+language plpgsql
+security definer
+stable
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'Authentication required.' using errcode = '42501';
+  end if;
+
+  return query
+  select m.id,
+         c.id,
+         other.id,
+         p.display_name,
+         photo.storage_path,
+         m.created_at,
+         last_msg.body,
+         c.last_message_at,
+         coalesce(unread.count, 0)
+    from public.matches m
+    left join public.conversations c on c.match_id = m.id
+    cross join lateral (
+      select case when m.user_a = v_uid then m.user_b else m.user_a end as id
+    ) other
+    join public.profiles p on p.id = other.id
+    left join lateral (
+      select ph.storage_path
+        from public.photos ph
+       where ph.profile_id = other.id
+       order by ph.is_main desc, ph.position, ph.created_at
+       limit 1
+    ) photo on true
+    left join lateral (
+      select msg.body
+        from public.messages msg
+       where msg.conversation_id = c.id
+         and msg.moderation_state = 'visible'
+       order by msg.created_at desc, msg.id desc
+       limit 1
+    ) last_msg on true
+    left join lateral (
+      select count(*)::int as count
+        from public.messages msg
+       where msg.conversation_id = c.id
+         and msg.sender_id <> v_uid
+         and msg.moderation_state = 'visible'
+         and msg.created_at > coalesce(
+           (select r.last_read_at
+              from public.conversation_reads r
+             where r.conversation_id = c.id
+               and r.user_id = v_uid),
+           '-infinity'::timestamptz
+         )
+    ) unread on true
+   where m.user_a = v_uid
+      or m.user_b = v_uid
+   order by c.last_message_at desc, m.id;
+end;
+$$;
+
+revoke all on function public.mark_conversation_read(uuid) from public, anon;
+grant execute on function public.mark_conversation_read(uuid) to authenticated;
+
+revoke all on function public.get_conversation_for_match(uuid) from public, anon;
+grant execute on function public.get_conversation_for_match(uuid) to authenticated;
+
+revoke all on function public.get_my_matches() from public, anon;
+grant execute on function public.get_my_matches() to authenticated;
