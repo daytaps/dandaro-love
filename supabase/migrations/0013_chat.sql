@@ -84,6 +84,8 @@ begin
     raise exception 'Message not sent.' using errcode = 'P0001';
   end if;
 
+  perform pg_advisory_xact_lock(hashtextextended(v_uid::text, 2));
+
   select * into v_existing from public.messages where messages.id = p_id;
   if found then
     if v_existing.sender_id = v_uid
@@ -114,8 +116,6 @@ begin
   ) then
     raise exception 'You are not part of this conversation.' using errcode = 'P0001';
   end if;
-
-  perform pg_advisory_xact_lock(hashtextextended(v_uid::text, 2));
 
   select count(*)::int
     into v_recent
