@@ -258,7 +258,7 @@ begin
          c.last_message_at,
          coalesce(unread.count, 0)
     from public.matches m
-    left join public.conversations c on c.match_id = m.id
+    join public.conversations c on c.match_id = m.id
     cross join lateral (
       select case when m.user_a = v_uid then m.user_b else m.user_a end as id
     ) other

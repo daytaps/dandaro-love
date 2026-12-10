@@ -44,6 +44,11 @@ reset role;
 insert into public.matches (user_a, user_b)
 values ('00000000-0000-0000-0000-000000000401', '00000000-0000-0000-0000-000000000403');
 
+insert into public.conversations (match_id)
+select id from public.matches
+ where user_a = '00000000-0000-0000-0000-000000000401'
+   and user_b = '00000000-0000-0000-0000-000000000403';
+
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000401","role":"authenticated"}';
 
