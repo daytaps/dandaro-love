@@ -126,4 +126,5 @@ test('appends realtime messages once and refetches after reconnecting', async ()
     onStatus?.('SUBSCRIBED');
   });
   await waitFor(() => expect(listMock).toHaveBeenCalled());
+  expect(view.getByText('Again')).toBeTruthy();
 });
