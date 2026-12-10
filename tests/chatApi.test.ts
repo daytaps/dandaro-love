@@ -3,6 +3,8 @@ jest.mock('../src/lib/supabase', () => ({
     auth: { getSession: jest.fn() },
     rpc: jest.fn(),
     from: jest.fn(),
+    channel: jest.fn(),
+    removeChannel: jest.fn(),
   },
 }));
 
@@ -12,6 +14,7 @@ import {
   listMessages,
   markConversationRead,
   sendMessage,
+  subscribeToMessages,
 } from '../src/features/chat/chatApi';
 
 const auth = supabase.auth as unknown as { getSession: jest.Mock };
@@ -112,4 +115,49 @@ test('marks a conversation read', async () => {
 test('surfaces RPC errors', async () => {
   rpc.mockResolvedValue({ data: null, error: { message: 'Not allowed' } });
   await expect(sendMessage('c1', 'Hi', 'm-2')).rejects.toThrow('Not allowed');
+});
+
+test('subscribes to conversation inserts and unsubscribes', () => {
+  const channel: { on: jest.Mock; subscribe: jest.Mock } = {
+    on: jest.fn(() => channel),
+    subscribe: jest.fn((callback: (status: string) => void) => {
+      callback('SUBSCRIBED');
+      return channel;
+    }),
+  };
+  const channelMock = (supabase as unknown as { channel: jest.Mock }).channel;
+  const removeChannel = (supabase as unknown as { removeChannel: jest.Mock }).removeChannel;
+  channelMock.mockReturnValue(channel);
+
+  const onInsert = jest.fn();
+  const onStatus = jest.fn();
+  const unsubscribe = subscribeToMessages('c1', onInsert, onStatus);
+
+  expect(channelMock).toHaveBeenCalledWith('messages:c1');
+  expect(channel.on).toHaveBeenCalledWith(
+    'postgres_changes',
+    {
+      event: 'INSERT',
+      schema: 'public',
+      table: 'messages',
+      filter: 'conversation_id=eq.c1',
+    },
+    expect.any(Function)
+  );
+  expect(onStatus).toHaveBeenCalledWith('SUBSCRIBED');
+
+  const handler = channel.on.mock.calls[0][2] as (payload: { new: unknown }) => void;
+  handler({
+    new: {
+      id: 'm-1', conversation_id: 'c1', sender_id: 'p2',
+      body: 'Hi', moderation_state: 'visible', created_at: '2026-12-09T10:00:00Z',
+    },
+  });
+  expect(onInsert).toHaveBeenCalledWith({
+    id: 'm-1', conversationId: 'c1', senderId: 'p2',
+    body: 'Hi', createdAt: '2026-12-09T10:00:00Z',
+  });
+
+  unsubscribe();
+  expect(removeChannel).toHaveBeenCalledWith(channel);
 });

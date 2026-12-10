@@ -128,3 +128,29 @@ export async function markConversationRead(conversationId: string): Promise<void
 
   if (error) throw new Error(error.message);
 }
+
+export function subscribeToMessages(
+  conversationId: string,
+  onInsert: (message: ChatMessage) => void,
+  onStatus?: (status: string) => void
+): () => void {
+  const channel = supabase
+    .channel('messages:' + conversationId)
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'messages',
+        filter: 'conversation_id=eq.' + conversationId,
+      },
+      (payload: { new: MessageRow }) => {
+        onInsert(mapMessage(payload.new));
+      }
+    )
+    .subscribe((status: string) => {
+      onStatus?.(status);
+    });
+
+  return () => supabase.removeChannel(channel);
+}
