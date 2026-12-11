@@ -20,10 +20,14 @@ export type SwipeResult = {
 
 export type MatchSummary = {
   matchId: string;
+  conversationId: string;
   profileId: string;
   displayName: string;
   photoPath: string | null;
   createdAt: string;
+  lastMessageBody: string | null;
+  lastMessageAt: string;
+  unreadCount: number;
 };
 
 export type PublicProfile = {
@@ -132,10 +136,14 @@ export async function getMyMatches(): Promise<MatchSummary[]> {
 
   return (data ?? []).map((row) => ({
     matchId: row.match_id,
+    conversationId: row.conversation_id,
     profileId: row.profile_id,
     displayName: row.display_name,
     photoPath: row.photo_path,
     createdAt: row.created_at,
+    lastMessageBody: row.last_message_body,
+    lastMessageAt: row.last_message_at,
+    unreadCount: row.unread_count,
   }));
 }
 

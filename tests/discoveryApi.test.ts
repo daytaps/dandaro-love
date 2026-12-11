@@ -51,13 +51,16 @@ test('maps a stale swipe without throwing', async () => {
 
 test('maps matches', async () => {
   rpc.mockResolvedValue({ data: [{
-    match_id: 'm1', profile_id: 'p2', display_name: 'Ada',
+    match_id: 'm1', conversation_id: 'c1', profile_id: 'p2', display_name: 'Ada',
     photo_path: 'p2/1.jpg', created_at: '2026-12-02T00:00:00Z',
+    last_message_body: 'Hey', last_message_at: '2026-12-09T10:00:00Z',
+    unread_count: 2,
   }], error: null });
 
   await expect(getMyMatches()).resolves.toEqual([{
-    matchId: 'm1', profileId: 'p2', displayName: 'Ada',
+    matchId: 'm1', conversationId: 'c1', profileId: 'p2', displayName: 'Ada',
     photoPath: 'p2/1.jpg', createdAt: '2026-12-02T00:00:00Z',
+    lastMessageBody: 'Hey', lastMessageAt: '2026-12-09T10:00:00Z', unreadCount: 2,
   }]);
   expect(rpc).toHaveBeenCalledWith('get_my_matches');
 });
