@@ -37,6 +37,12 @@ function sortMessages(list: ChatMessageRow[]): ChatMessageRow[] {
   return [...list].sort(compareMessages);
 }
 
+function formatMessageTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}
+
 function mergeServer(
   existing: ChatMessageRow[],
   incoming: ChatMessage[]
@@ -65,8 +71,16 @@ export default function ChatScreen() {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
 
   const mountedRef = useRef(true);
+  const focusedRef = useRef(false);
   const conversationIdRef = useRef<string | null>(null);
   const unsubscribeRef = useRef<(() => void) | null>(null);
+  const listRef = useRef<FlatList<ChatMessageRow>>(null);
+  const pendingScrollRef = useRef(false);
+
+  const markRead = useCallback(() => {
+    const conversationId = conversationIdRef.current;
+    if (conversationId) markConversationRead(conversationId).catch(() => {});
+  }, []);
 
   const refetch = useCallback(async () => {
     const conversationId = conversationIdRef.current;
@@ -76,14 +90,19 @@ export default function ChatScreen() {
       if (!mountedRef.current) return;
       setMessages((previous) => mergeServer(previous, page));
       if (page.length >= PAGE_SIZE) setHasMore(true);
+      if (focusedRef.current) markRead();
     } catch {
       // A background refresh failure leaves the existing messages in place.
     }
-  }, []);
+  }, [markRead]);
 
-  const handleInsert = useCallback((incoming: ChatMessage) => {
-    setMessages((previous) => mergeServer(previous, [incoming]));
-  }, []);
+  const handleInsert = useCallback(
+    (incoming: ChatMessage) => {
+      setMessages((previous) => mergeServer(previous, [incoming]));
+      if (focusedRef.current) markRead();
+    },
+    [markRead]
+  );
 
   const handleStatus = useCallback(
     (status: string) => {
@@ -123,14 +142,15 @@ export default function ChatScreen() {
 
       setMessages((previous) => mergeServer(previous, page));
       setHasMore(page.length >= PAGE_SIZE);
-      markConversationRead(conversation.conversationId).catch(() => {});
+      pendingScrollRef.current = page.length > 0;
+      markRead();
       setLoading(false);
     } catch (e) {
       if (!mountedRef.current) return;
       setError(e instanceof Error ? e.message : 'Something went wrong.');
       setLoading(false);
     }
-  }, [id, handleInsert, handleStatus]);
+  }, [id, handleInsert, handleStatus, markRead]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -152,13 +172,17 @@ export default function ChatScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      focusedRef.current = true;
       const conversationId = conversationIdRef.current;
       if (!conversationId) {
         void load();
-        return;
+      } else {
+        markConversationRead(conversationId).catch(() => {});
+        void refetch();
       }
-      markConversationRead(conversationId).catch(() => {});
-      void refetch();
+      return () => {
+        focusedRef.current = false;
+      };
     }, [load, refetch])
   );
 
@@ -322,10 +346,17 @@ export default function ChatScreen() {
       </View>
 
       <FlatList
+        ref={listRef}
         style={styles.list}
         contentContainerStyle={styles.listContent}
         data={messages}
         keyExtractor={(item) => item.id}
+        onContentSizeChange={() => {
+          if (pendingScrollRef.current) {
+            pendingScrollRef.current = false;
+            listRef.current?.scrollToEnd({ animated: false });
+          }
+        }}
         ListHeaderComponent={
           hasMore ? (
             <Pressable
@@ -346,6 +377,9 @@ export default function ChatScreen() {
               <View style={[styles.bubble, own ? styles.bubbleOwn : styles.bubbleOther]}>
                 <Text style={own ? styles.bubbleOwnText : styles.bubbleOtherText}>
                   {item.body}
+                </Text>
+                <Text style={own ? styles.bubbleOwnTime : styles.bubbleOtherTime}>
+                  {formatMessageTime(item.createdAt)}
                 </Text>
                 {item.status === 'failed' ? (
                   <Pressable onPress={() => handleRetry(item)} accessibilityRole="button">
@@ -412,6 +446,8 @@ const styles = StyleSheet.create({
   bubbleOther: { backgroundColor: '#eef2f1' },
   bubbleOwnText: { color: '#ffffff', fontSize: 16 },
   bubbleOtherText: { color: '#0B4F4A', fontSize: 16 },
+  bubbleOwnTime: { color: '#d7eceb', fontSize: 11, marginTop: 2, textAlign: 'right' },
+  bubbleOtherTime: { color: '#55706d', fontSize: 11, marginTop: 2 },
   retryText: { color: '#b3261e', fontSize: 13, fontWeight: '700', marginTop: 4 },
   sendError: { color: '#b3261e', paddingHorizontal: 16, paddingBottom: 8 },
   composer: {

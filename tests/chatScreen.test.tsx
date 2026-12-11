@@ -111,6 +111,8 @@ test('appends realtime messages once and refetches after reconnecting', async ()
   const view = await render(<ChatScreen />);
   await view.findByText('Hello');
 
+  readMock.mockClear();
+
   const incoming = {
     id: 'x2', conversationId: 'c1', senderId: 'p2',
     body: 'Again', createdAt: '2026-12-09T10:00:01Z',
@@ -120,6 +122,8 @@ test('appends realtime messages once and refetches after reconnecting', async ()
     onInsert?.(incoming);
   });
   expect(view.getAllByText('Again')).toHaveLength(1);
+  expect(readMock).toHaveBeenCalledWith('c1');
+  expect(view.getAllByText(/\d{2}:\d{2}/).length).toBeGreaterThan(0);
 
   listMock.mockClear();
   await act(async () => {
